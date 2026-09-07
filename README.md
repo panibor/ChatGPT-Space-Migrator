@@ -97,7 +97,7 @@ Firefox、Safari 和移动端浏览器当前不在支持范围内。
 
 ### 使用 Release ZIP
 
-1. 从 [GitHub Releases](https://github.com/Huangjiaming95/ChatGPT-Space-Migrator/releases/latest) 下载 `ChatGPT空间迁移助手-v0.3.4.zip`。
+1. 从 [GitHub Releases](https://github.com/Huangjiaming95/ChatGPT-Space-Migrator/releases/latest) 下载 `ChatGPT-Space-Migrator-v0.3.4.zip`。
 2. 把 ZIP 解压到一个固定目录，不要直接选择 ZIP 文件。
 3. Chrome 打开 `chrome://extensions/`；Edge 打开 `edge://extensions/`。
 4. 开启“开发者模式”。
