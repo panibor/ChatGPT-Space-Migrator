@@ -41,7 +41,7 @@
                         <select id="export-space" disabled>
                             <option value="">个人空间</option>
                         </select>
-                        <button id="load-conversations" class="button button-primary" type="button" disabled>加载聊天</button>
+                        <button id="load-conversations" class="button button-primary" type="button" aria-busy="false" disabled>加载聊天</button>
                     </div>
                 </div>
 
@@ -139,15 +139,16 @@
                     </div>
                 </section>
 
-                <section class="task-bar" aria-label="导出任务">
+                <section id="export-task" class="task-bar" data-state="idle" aria-label="导出任务" aria-busy="false">
                     <div class="task-copy">
-                        <strong id="export-task-title">尚未开始导出</strong>
+                        <span class="task-state"><span class="task-state-dot" aria-hidden="true"></span><span id="export-state-label">等待操作</span></span>
+                        <strong id="export-task-title" aria-live="polite">尚未开始导出</strong>
                         <span id="export-task-detail">选择聊天和格式后开始。</span>
-                        <progress id="export-progress" max="100" value="0"></progress>
+                        <progress id="export-progress" max="100" value="0" aria-label="导出进度" aria-valuetext="尚未开始"></progress>
                     </div>
                     <div class="inline-actions">
-                        <button id="stop-export" class="button button-danger" type="button" disabled>停止</button>
-                        <button id="start-export" class="button button-primary" type="button" disabled>导出选中项</button>
+                        <button id="stop-export" class="button button-danger" type="button" aria-busy="false" disabled>停止</button>
+                        <button id="start-export" class="button button-primary button-main-action" type="button" aria-busy="false" disabled>导出选中项</button>
                     </div>
                 </section>
             </section>
@@ -175,9 +176,9 @@
                     <div class="step-content">
                         <h3>选择 JSON 文件夹</h3>
                         <p>只读取本扩展生成的精简 JSON，其他 JSON 会被忽略并记录原因。</p>
-                        <label class="file-picker">
+                        <label id="import-file-picker" class="file-picker">
                             <input id="import-files" type="file" accept=".json,application/json" webkitdirectory multiple>
-                            <span>选择文件夹</span>
+                            <span id="import-file-label">选择文件夹</span>
                         </label>
                         <pre id="import-summary" class="summary-box">尚未选择文件夹</pre>
                     </div>
@@ -188,7 +189,7 @@
                     <div class="step-content">
                         <h3>先试导第一条</h3>
                         <p>收到“已恢复”后会自动请求重新排版，等待完整回答结束，再恢复标题。标题失败只记录警告。</p>
-                        <button id="test-import" class="button button-primary" type="button" disabled>试导第一条</button>
+                        <button id="test-import" class="button button-primary button-main-action" type="button" aria-busy="false" disabled>试导第一条</button>
                     </div>
                 </section>
 
@@ -198,21 +199,22 @@
                         <h3>继续批量导入</h3>
                         <p id="batch-lock-note">等待试导通过。</p>
                         <div class="inline-actions">
-                            <button id="stop-import" class="button button-danger" type="button" disabled>停止任务</button>
-                            <button id="batch-import" class="button button-primary" type="button" disabled>继续批量导入</button>
+                            <button id="stop-import" class="button button-danger" type="button" aria-busy="false" disabled>停止任务</button>
+                            <button id="batch-import" class="button button-primary button-main-action" type="button" aria-busy="false" disabled>继续批量导入</button>
                             <button id="download-import-report" class="button button-secondary" type="button" disabled>下载报告</button>
                         </div>
                     </div>
                 </section>
 
-                <section class="task-log" aria-labelledby="import-log-title">
+                <section id="import-task" class="task-log" data-state="idle" aria-labelledby="import-log-title" aria-busy="false">
                     <div class="section-heading">
                         <div>
                             <h3 id="import-log-title">导入进度</h3>
-                            <p id="import-task-detail">尚未开始</p>
+                            <p id="import-task-detail" aria-live="polite">尚未开始</p>
                         </div>
+                        <span class="task-state"><span class="task-state-dot" aria-hidden="true"></span><span id="import-state-label">等待操作</span></span>
                     </div>
-                    <progress id="import-progress" max="100" value="0"></progress>
+                    <progress id="import-progress" max="100" value="0" aria-label="导入进度" aria-valuetext="尚未开始"></progress>
                     <pre id="import-log" aria-live="polite">等待操作…</pre>
                 </section>
             </section>

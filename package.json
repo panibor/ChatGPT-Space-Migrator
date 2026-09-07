@@ -1,6 +1,6 @@
 {
   "name": "chatgpt-space-migrator",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "private": true,
   "description": "ChatGPT 个人与团队空间本地导出和上下文恢复扩展",
   "scripts": {

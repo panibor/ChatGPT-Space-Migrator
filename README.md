@@ -4,7 +4,7 @@
 
 无需打开 F12，无需手动复制 Access Token，也不会把聊天内容发送到第三方服务器。
 
-[![版本](https://img.shields.io/badge/版本-v0.3.4-C17A00)](https://github.com/Huangjiaming95/ChatGPT-Space-Migrator/releases/tag/v0.3.4)
+[![版本](https://img.shields.io/badge/版本-v0.3.5-C17A00)](https://github.com/Huangjiaming95/ChatGPT-Space-Migrator/releases/tag/v0.3.5)
 [![Chrome](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?logo=googlechrome&logoColor=white)](#浏览器要求)
 [![Edge](https://img.shields.io/badge/Edge-支持-0078D7?logo=microsoftedge&logoColor=white)](#浏览器要求)
 [![运行方式](https://img.shields.io/badge/运行方式-浏览器本地-2E7D32)](#权限与隐私)
@@ -97,7 +97,7 @@ Firefox、Safari 和移动端浏览器当前不在支持范围内。
 
 ### 使用 Release ZIP
 
-1. 从 [GitHub Releases](https://github.com/Huangjiaming95/ChatGPT-Space-Migrator/releases/latest) 下载 `ChatGPT-Space-Migrator-v0.3.4.zip`。
+1. 从 [GitHub Releases](https://github.com/Huangjiaming95/ChatGPT-Space-Migrator/releases/latest) 下载 `ChatGPT-Space-Migrator-v0.3.5.zip`。
 2. 把 ZIP 解压到一个固定目录，不要直接选择 ZIP 文件。
 3. Chrome 打开 `chrome://extensions/`；Edge 打开 `edge://extensions/`。
 4. 开启“开发者模式”。
@@ -106,11 +106,7 @@ Firefox、Safari 和移动端浏览器当前不在支持范围内。
 7. 打开并登录 ChatGPT，然后刷新 ChatGPT 页面一次。
 8. 点击扩展图标，选择“打开迁移工具”。
 
-v0.3.4 ZIP 的 SHA-256：
-
-```text
-FA4636C56EA53D84C1E44E7F67BBF7D637D0EDD6FBD87400B5D90949CBCC5EC6
-```
+安装包的 SHA-256 请以对应 GitHub Release 页面显示的校验值为准；每次重新打包后校验值都会变化。
 
 ### 从源码安装
 
@@ -432,6 +428,14 @@ npm run check
 - 等待第二次 Assistant 回答新增、停止生成且文本稳定后，才继续下一份 JSON。
 - 标题接口 HTTP 400 后改用 ChatGPT 侧栏内联重命名兜底；仍失败时给出手动改名提示。
 - 导入报告增加上下文恢复、重新整理、标题恢复、标题方式和技术警告详情。
+
+### v0.3.5
+
+- 导出按钮在加载、导出、打包、成功、失败和停止阶段显示对应文案与状态动画。
+- 导入按钮在预检、试导、批量导入和停止阶段即时反馈，完成后显示剩余数量或报告数量。
+- 任务区增加等待、处理中、完成、提醒、失败和停止状态，进度条同步更新可读说明。
+- 主操作增加重复点击保护、稳定按钮宽度、成功/失败图标和 `aria-busy` / `aria-live` 无障碍状态。
+- 增加 UI 交互状态合约测试，保留减少动效模式支持。
 
 ### v0.3.3
 

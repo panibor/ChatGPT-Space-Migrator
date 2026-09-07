@@ -81,6 +81,17 @@ if (!/success_with_warning/.test(tool) || !/state\.importedPaths\.add\(item\.pat
 if (!/contextRestored/.test(tool) || !/reformatted/.test(tool) || !/warningDetails/.test(tool)) {
     failures.push("导入报告缺少上下文、整理或警告详情字段");
 }
+if (!/function setButtonVisual\(/.test(tool) || !/function setTaskState\(/.test(tool) || !/停止请求已收到/.test(tool)) {
+    failures.push("导入导出操作缺少按钮状态、任务状态或停止反馈");
+}
+const toolHtml = fs.readFileSync(path.join(root, "tool", "tool.html"), "utf8");
+const toolCss = fs.readFileSync(path.join(root, "tool", "tool.css"), "utf8");
+if (!/id="export-task"[^>]*data-state="idle"/.test(toolHtml) || !/id="import-task"[^>]*data-state="idle"/.test(toolHtml)) {
+    failures.push("导入导出任务区域缺少初始状态标记");
+}
+if (!/\.button\.is-busy::before/.test(toolCss) || !/\[data-state="running"\]/.test(toolCss)) {
+    failures.push("导入导出任务缺少处理中视觉反馈");
+}
 
 const required = [
     "popup/popup.html",
