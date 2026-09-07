@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ChatGPT 空间迁移助手</title>
+    <link rel="stylesheet" href="tool.css">
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true">迁</span>
+            <div>
+                <h1>ChatGPT 空间迁移助手</h1>
+                <p>本地备份与上下文恢复</p>
+            </div>
+        </div>
+        <div class="connection">
+            <span id="connection-dot" class="status-dot" aria-hidden="true"></span>
+            <span id="connection-text">尚未连接</span>
+            <button id="reconnect" class="button button-secondary" type="button">连接 ChatGPT</button>
+        </div>
+    </header>
+
+    <div class="app-shell">
+        <nav class="side-nav" aria-label="主要功能">
+            <button class="nav-item active" type="button" data-view="export">导出聊天</button>
+            <button class="nav-item" type="button" data-view="import">导入聊天</button>
+            <button class="nav-item" type="button" data-view="about">使用说明</button>
+        </nav>
+
+        <main class="content">
+            <section id="view-export" class="view active" aria-labelledby="export-title">
+                <div class="page-heading">
+                    <div>
+                        <h2 id="export-title">导出聊天</h2>
+                        <p>先加载轻量列表，选中聊天后才读取完整内容和附件。</p>
+                    </div>
+                    <div class="scope-action">
+                        <label for="export-space">来源空间</label>
+                        <select id="export-space" disabled>
+                            <option value="">个人空间</option>
+                        </select>
+                        <button id="load-conversations" class="button button-primary" type="button" disabled>加载聊天</button>
+                    </div>
+                </div>
+
+                <div id="export-notice" class="notice" role="status">
+                    请先连接一个已经登录的 ChatGPT 标签页。
+                </div>
+
+                <section class="workspace-section" aria-labelledby="filter-title">
+                    <div class="section-heading">
+                        <div>
+                            <h3 id="filter-title">聊天列表</h3>
+                            <p id="conversation-summary">尚未加载</p>
+                        </div>
+                        <div class="inline-actions">
+                            <button id="select-filtered" class="button button-secondary" type="button" disabled>全选筛选结果</button>
+                            <button id="clear-selection" class="button button-quiet" type="button" disabled>清空选择</button>
+                        </div>
+                    </div>
+
+                    <div class="filters" aria-label="聊天筛选">
+                        <label class="search-field">
+                            <span>搜索</span>
+                            <input id="conversation-search" type="search" placeholder="标题、项目名或对话 ID" disabled>
+                        </label>
+                        <label>
+                            <span>范围</span>
+                            <select id="filter-scope" disabled>
+                                <option value="all">全部</option>
+                                <option value="root">项目外</option>
+                                <option value="project">项目内</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span>状态</span>
+                            <select id="filter-archived" disabled>
+                                <option value="all">全部</option>
+                                <option value="active">未归档</option>
+                                <option value="archived">已归档</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span>时间字段</span>
+                            <select id="filter-time-field" disabled>
+                                <option value="update">更新时间</option>
+                                <option value="create">创建时间</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span>开始日期</span>
+                            <input id="filter-start" type="date" disabled>
+                        </label>
+                        <label>
+                            <span>结束日期</span>
+                            <input id="filter-end" type="date" disabled>
+                        </label>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th class="check-cell"><span class="visually-hidden">选择</span></th>
+                                    <th>标题</th>
+                                    <th>项目</th>
+                                    <th>状态</th>
+                                    <th>更新时间</th>
+                                </tr>
+                            </thead>
+                            <tbody id="conversation-list">
+                                <tr><td colspan="5" class="empty-cell">连接后加载聊天列表</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <button id="load-more" class="load-more" type="button" hidden>显示更多</button>
+                </section>
+
+                <section class="workspace-section options-grid" aria-label="导出设置">
+                    <div>
+                        <h3>导出格式</h3>
+                        <p>每条聊天会放在独立目录中。</p>
+                        <div class="choice-row">
+                            <label class="choice"><input type="checkbox" name="format" value="json" checked> JSON</label>
+                            <label class="choice"><input type="checkbox" name="format" value="markdown" checked> Markdown</label>
+                            <label class="choice"><input type="checkbox" name="format" value="word" checked> Word</label>
+                        </div>
+                    </div>
+                    <div>
+                        <h3>附件</h3>
+                        <p>默认关闭。单个附件失败不会影响正文。</p>
+                        <div class="choice-row attachment-choices">
+                            <label class="choice"><input type="checkbox" name="attachment" value="userFiles"> 用户上传附件</label>
+                            <label class="choice"><input type="checkbox" name="attachment" value="visibleImages"> 可见图片</label>
+                            <label class="choice"><input type="checkbox" name="attachment" value="gptFiles"> GPT 生成文件</label>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="task-bar" aria-label="导出任务">
+                    <div class="task-copy">
+                        <strong id="export-task-title">尚未开始导出</strong>
+                        <span id="export-task-detail">选择聊天和格式后开始。</span>
+                        <progress id="export-progress" max="100" value="0"></progress>
+                    </div>
+                    <div class="inline-actions">
+                        <button id="stop-export" class="button button-danger" type="button" disabled>停止</button>
+                        <button id="start-export" class="button button-primary" type="button" disabled>导出选中项</button>
+                    </div>
+                </section>
+            </section>
+
+            <section id="view-import" class="view" aria-labelledby="import-title" hidden>
+                <div class="page-heading">
+                    <div>
+                        <h2 id="import-title">导入聊天</h2>
+                        <p>每份精简 JSON 建立一条独立新聊天，自动整理内容并恢复标题。</p>
+                    </div>
+                    <label class="target-space">
+                        <span>目标空间</span>
+                        <select id="import-space" disabled>
+                            <option value="">当前个人空间</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="warning-notice">
+                    这是上下文恢复，不是原生历史写入。每份记录会发送历史上下文和一次整理要求，共消耗两次模型消息。
+                </div>
+
+                <section class="import-step">
+                    <div class="step-number" aria-hidden="true">1</div>
+                    <div class="step-content">
+                        <h3>选择 JSON 文件夹</h3>
+                        <p>只读取本扩展生成的精简 JSON，其他 JSON 会被忽略并记录原因。</p>
+                        <label class="file-picker">
+                            <input id="import-files" type="file" accept=".json,application/json" webkitdirectory multiple>
+                            <span>选择文件夹</span>
+                        </label>
+                        <pre id="import-summary" class="summary-box">尚未选择文件夹</pre>
+                    </div>
+                </section>
+
+                <section class="import-step">
+                    <div class="step-number" aria-hidden="true">2</div>
+                    <div class="step-content">
+                        <h3>先试导第一条</h3>
+                        <p>收到“已恢复”后会自动请求重新排版，等待完整回答结束，再恢复标题。标题失败只记录警告。</p>
+                        <button id="test-import" class="button button-primary" type="button" disabled>试导第一条</button>
+                    </div>
+                </section>
+
+                <section class="import-step">
+                    <div class="step-number" aria-hidden="true">3</div>
+                    <div class="step-content">
+                        <h3>继续批量导入</h3>
+                        <p id="batch-lock-note">等待试导通过。</p>
+                        <div class="inline-actions">
+                            <button id="stop-import" class="button button-danger" type="button" disabled>停止任务</button>
+                            <button id="batch-import" class="button button-primary" type="button" disabled>继续批量导入</button>
+                            <button id="download-import-report" class="button button-secondary" type="button" disabled>下载报告</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="task-log" aria-labelledby="import-log-title">
+                    <div class="section-heading">
+                        <div>
+                            <h3 id="import-log-title">导入进度</h3>
+                            <p id="import-task-detail">尚未开始</p>
+                        </div>
+                    </div>
+                    <progress id="import-progress" max="100" value="0"></progress>
+                    <pre id="import-log" aria-live="polite">等待操作…</pre>
+                </section>
+            </section>
+
+            <section id="view-about" class="view" aria-labelledby="about-title" hidden>
+                <div class="page-heading">
+                    <div>
+                        <h2 id="about-title">使用说明</h2>
+                        <p>扩展只处理当前账户有权访问的聊天。</p>
+                    </div>
+                </div>
+                <div class="prose">
+                    <h3>导出</h3>
+                    <ol>
+                        <li>先登录 ChatGPT，再点击右上角“连接 ChatGPT”。</li>
+                        <li>选择个人或 Team / Business 空间，加载并筛选聊天。</li>
+                        <li>勾选格式和可选附件，然后导出 ZIP。</li>
+                    </ol>
+                    <h3>导入</h3>
+                    <ol>
+                        <li>在 ChatGPT 中切换到目标空间，再重新连接。</li>
+                        <li>选择精简 JSON 所在文件夹并完成预检。</li>
+                        <li>先试导第一条，通过后再继续批量。</li>
+                    </ol>
+                    <h3>重要限制</h3>
+                    <p>ChatGPT 网页接口不是公开稳定 API，产品更新后可能需要升级扩展。附件地址也可能过期。扩展不会上传数据到第三方服务器，也不会保存登录令牌。</p>
+                    <p class="reference-links">
+                        参考：
+                        <a href="https://github.com/huhusmang/ChatGPT-Exporter" target="_blank" rel="noreferrer">ChatGPT-Exporter</a>
+                        <a href="https://github.com/buraste/chatgpt-migration" target="_blank" rel="noreferrer">chatgpt-migration</a>
+                    </p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script src="../shared/core.js"></script>
+    <script src="tool.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# 依赖
+node_modules/
+
+# 浏览器自动化产生的本地配置、Cookie、缓存和测试输出
+.playwright-cli/
+output/
+playwright-report/
+test-results/
+
+# 本地构建产物通过 GitHub Releases 单独发布
+release/
+
+# 本地开发过程记录，不属于发布源码
+task_plan.md
+findings.md
+progress.md
+
+# 编辑器和系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 日志和临时文件
+*.log
+*.tmp
+*.temp

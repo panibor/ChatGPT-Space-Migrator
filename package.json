@@ -1,0 +1,14 @@
+{
+  "name": "chatgpt-space-migrator",
+  "version": "0.3.4",
+  "private": true,
+  "description": "ChatGPT 个人与团队空间本地导出和上下文恢复扩展",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check-project.js"
+  },
+  "devDependencies": {
+    "docx": "9.7.1",
+    "jszip": "3.10.1"
+  }
+}
