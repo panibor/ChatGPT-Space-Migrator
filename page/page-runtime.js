@@ -922,18 +922,14 @@
     function findSendButton() {
         return document.querySelector("button[data-testid='send-button']") ||
             document.querySelector("button[data-testid='fruitjuice-send-button']") ||
-            document.querySelector("button[aria-label*='Send']") ||
-            // Chinese-locale ChatGPT UI fallback
-            document.querySelector("button[aria-label*='发送']");
+            document.querySelector("button[aria-label*='Send']");
     }
 
     function findStopButton() {
         return document.querySelector("button[data-testid='stop-button']") ||
             document.querySelector("button[aria-label*='Stop generating']") ||
             document.querySelector("button[aria-label*='Stop response']") ||
-            // Chinese-locale ChatGPT UI fallbacks
-            document.querySelector("button[aria-label*='停止生成']") ||
-            document.querySelector("button[aria-label*='停止回答']");
+            document.querySelector("button[aria-label*='Stop streaming']");
     }
 
     function assistantMessages() {
@@ -1041,8 +1037,7 @@
             return Array.from(document.querySelectorAll("input[type='text']"))
                 .find(candidate => {
                     const marker = `${candidate.getAttribute("aria-label") || ""} ${candidate.dataset.testid || ""}`;
-                    // Chinese-locale labels kept as fallbacks
-                    return /(rename|title|conversation|重命名|标题)/i.test(marker) && isVisible(candidate);
+                    return /(rename|title|conversation)/i.test(marker) && isVisible(candidate);
                 }) || null;
         }, 8000, job, "The sidebar did not enter title edit mode");
 

@@ -42,8 +42,8 @@
             /^(?:fast|deep|browse)\|[\s\S]*\blength\|(?:short|medium|long)\s*$/i.test(value) ||
             /^(?:search|open_url|click|find|screenshot)\([\s\S]*\)\s*$/i.test(value) ||
             /^(?:content_type:\s*(?:thoughts|reasoning_recap|analysis)\s*)?(?:source_analysis_msg_id:\s*[a-z0-9-]+\s*)+$/i.test(value) ||
-            // "Thought for N seconds" markers; Chinese-locale form kept as a fallback
-            /^(?:思考了\s*(?:几秒|[一二两三四五六七八九十\d.]+\s*(?:秒|s))|thought for\s+(?:[\d.]+|a few)\s*seconds?)\s*[。.]*$/i.test(value)
+            // "Thought for N seconds" / "Thought for a few seconds" status markers
+            /^thought for\s+(?:[\d.]+|a few)\s*seconds?\s*\.*$/i.test(value)
         );
     }
 
