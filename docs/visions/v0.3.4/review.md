@@ -1,75 +1,75 @@
-# v0.3.4 发布审查
+# v0.3.4 release review
 
-> 生成日期：2026-09-07  
-> 范围：双阶段导入、回答完成检测、标题恢复兜底、结果报告  
-> 模式：以 v0.3.3 发布目录为基线的双视角差异审查
+> Generated: 2026-09-07  
+> Scope: two-stage import, reply completion detection, title restore fallback, result report  
+> Mode: two-angle diff review with the v0.3.3 release folder as baseline
 
 ## 1. Findings
 
-未发现阻断发布的 P0/P1 问题。
+No release-blocking P0/P1 issues found.
 
-### [P2] 页面内联重命名仍依赖 ChatGPT DOM
+### [P2] Inline page rename still depends on the ChatGPT DOM
 
-- 文件：`page/page-runtime.js`
-- 视角：架构与实现
-- 说明：标题接口失败后通过当前会话的侧栏链接进入内联编辑。隔离浏览器已覆盖成功和失败降级，但没有在用户真实账户中修改现有聊天标题，以免破坏用户数据。
-- 处理：保留接口快速路径、短超时、严格输入范围和手动重命名降级；报告保存失败详情。
-- 状态：接受，属于非公开网页集成的固有风险。
+- File: `page/page-runtime.js`
+- Angle: architecture and implementation
+- Note: after the title API fails, inline editing is entered through the current chat's sidebar link. The isolated browser covered both success and the failure downgrade, but existing chat titles in the user's real account were not changed, to avoid damaging user data.
+- Handling: keep the fast API path, short timeouts, a strict input scope and the manual rename downgrade; the report keeps the failure details.
+- Status: accepted; an inherent risk of integrating with a non-public web app.
 
-### [P2] 用户在后处理期间停止可能留下部分完成状态
+### [P2] Stopping during post-processing can leave a partly finished state
 
-- 文件：`page/page-runtime.js`、`tool/tool.js`
-- 视角：实现
-- 说明：在整理或标题等待阶段主动停止时，聊天可能已经创建，但当前项会按停止错误结束。再次手动发起前应先查看报告和 ChatGPT 侧栏。
-- 处理：界面已说明停止后保留完成结果；本版本不扩大停止语义，避免把未完成整理误报为完整成功。
-- 状态：接受，后续可单独增加 `stopped_after_create` 状态。
+- Files: `page/page-runtime.js`, `tool/tool.js`
+- Angle: implementation
+- Note: if the user stops during the reformat or title wait, the chat may already have been created, but the current item ends with a stop error. Check the report and the ChatGPT sidebar before starting it again manually.
+- Handling: the UI already explains that finished results are kept after stopping; this version does not widen the stop semantics, to avoid reporting an unfinished reformat as a full success.
+- Status: accepted; a separate `stopped_after_create` state can be added later.
 
-## 2. 风险评分
+## 2. Risk score
 
-| 维度 | 分数 | 依据 |
+| Dimension | Score | Basis |
 | --- | --- | --- |
-| 影响面 | 1/2 | 修改页面 Runtime、工具页和 RPC 报告字段 |
-| 复杂度 | 2/2 | 涉及两次生成、DOM 稳定检测和串行状态 |
-| 边界风险 | 0/2 | RPC 只增加字段，输入格式、权限和令牌边界不变 |
-| 数据一致性 | 1/2 | 会创建真实聊天；后处理失败已去重，主动停止仍有部分状态风险 |
-| 验证 | 0/2 | 自动、静态、语法、依赖和隔离三文件浏览器回归均通过 |
-| 高风险附加 | +0 | 未修改认证、权限、删除或第三方传输 |
-| **总分** | **4/10** | **中风险，风险来自非公开网页 DOM** |
+| Blast radius | 1/2 | Changes the page runtime, tool page and RPC report fields |
+| Complexity | 2/2 | Two generations, DOM stability detection and serial state |
+| Boundary risk | 0/2 | RPC only adds fields; input format, permissions and token boundaries unchanged |
+| Data consistency | 1/2 | Creates real chats; post-processing failures are de-duplicated, but a user stop still has partial-state risk |
+| Verification | 0/2 | Automated, static, syntax, dependency and isolated three-file browser regression all pass |
+| High-risk extras | +0 | No changes to auth, permissions, deletion or third-party transfer |
+| **Total** | **4/10** | **Medium risk, coming from the non-public web DOM** |
 
-## 3. 影响分析
+## 3. Impact analysis
 
-- 模块：页面 Runtime、工具页、版本与接口文档。
-- RPC：`IMPORT_ONE` 增加上下文、整理、标题方式和技术警告字段；旧消费者仍可读取原有字段。
-- 数据：不改变导出 JSON 结构；每份导入记录新增一次用户消息和一次 Assistant 回答。
-- 性能：保持单条串行，不增加并发；每份聊天的模型消息与常规耗时约增加一倍。
-- 安全：权限、主机白名单、令牌存储和第三方传输均未变化。
+- Modules: page runtime, tool page, version and API docs.
+- RPC: `IMPORT_ONE` adds context, reformat, title method and technical warning fields; old consumers can still read the original fields.
+- Data: the export JSON structure is unchanged; each imported record adds one user message and one assistant reply.
+- Performance: still one at a time, no added concurrency; model messages and typical time per chat roughly double.
+- Security: permissions, host allowlist, token storage and third-party transfer all unchanged.
 
-## 4. 验证
+## 4. Verification
 
-### 已验证
+### Verified
 
-- `npm test`：13/13 通过。
-- `npm run check`：通过，检查 44 个项目文件。
-- `npm audit --audit-level=high`：0 个漏洞。
-- 全部 10 个项目 JavaScript 文件通过 `node --check`。
-- 隔离浏览器三文件：总发送 6 次、三个唯一 Conversation ID、试导不重复、严格等待整理回答后再发送下一份。
-- 标题接口成功、接口 400 后页面重命名成功、接口与页面均失败后的手动降级三条路径通过。
-- 工具页和模拟 ChatGPT 页控制台均为 0 error、0 warning。
-- 发布目录与源码 15 个运行时文件哈希一致；ZIP 不含开发目录。
+- `npm test`: 13/13 pass.
+- `npm run check`: pass, 44 project files checked.
+- `npm audit --audit-level=high`: 0 vulnerabilities.
+- All 10 project JavaScript files pass `node --check`.
+- Isolated browser, three files: 6 sends in total, three unique conversation IDs, test import not repeated, and the next file is sent only after the reformatted reply has finished.
+- All three paths pass: title API success; page rename success after an API 400; manual downgrade after both API and page fail.
+- Tool page and mock ChatGPT page consoles both show 0 errors, 0 warnings.
+- The 15 runtime files in the release folder match the source by hash; the ZIP contains no development folders.
 
-### 未验证
+### Not verified
 
-- 没有对用户真实 ChatGPT 聊天执行改名或发送测试消息，避免修改用户数据和消耗模型用量。
-- ChatGPT 后续页面更新后的 DOM 兼容性只能在实际版本发布后持续维护。
+- No renames or test messages were sent on the user's real ChatGPT chats, to avoid changing user data and using model quota.
+- DOM compatibility after future ChatGPT page updates can only be maintained as those versions ship.
 
-## 5. 建议
+## 5. Recommendation
 
-| 项目 | 结论 |
+| Item | Conclusion |
 | --- | --- |
-| 发布结论 | 可以发布 v0.3.4 |
-| 必须修复 | 无 |
-| 建议关注 | ChatGPT 侧栏结构变化、主动停止后的部分完成状态 |
+| Release conclusion | v0.3.4 can be released |
+| Must fix | None |
+| Watch | ChatGPT sidebar structure changes; partly finished state after a user stop |
 
-## 6. 总结
+## 6. Summary
 
-双阶段导入已经成为单条 RPC 的完整边界，批量任务不会在整理回答结束前进入下一份。标题 HTTP 400 不再重复请求或污染用户日志，页面兜底失败时也能保留已完成内容和技术报告。
+Two-stage import is now the complete boundary of a single RPC, and a batch task won't move on to the next file before the reformatted reply finishes. A title HTTP 400 no longer repeats requests or clutters the user's log, and if the page fallback fails, the finished content and the technical report are still kept.

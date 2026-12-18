@@ -1,30 +1,30 @@
-# v1：个人与团队空间迁移扩展
+# v1: Personal and team workspace migration extension
 
-## 状态
+## Status
 
-候选版本。本地与隔离浏览器验证完成，等待真实登录账户小批量试运行。
+Candidate. Local and isolated-browser checks are done; waiting for a small trial run on a real signed-in account.
 
-## 范围
+## Scope
 
-- Manifest V3 Chrome / Edge 扩展。
-- 个人、Team / Business、普通、归档、项目聊天。
-- 选择会话和 JSON / Markdown / Word 格式。
-- 可选三类附件、引用清理和诊断报告。
-- 精简 JSON 文件夹导入、试导门禁、标题恢复和报告。
+- Manifest V3 Chrome / Edge extension.
+- Personal, Team / Business, regular, archived and project chats.
+- Chat selection and JSON / Markdown / Word formats.
+- Three optional attachment types, citation cleanup and diagnostic reports.
+- Compact JSON folder import, test-import gate, title restore and report.
 
-## 验收
+## Acceptance
 
-以项目根目录 `task_plan.md` 的验收契约为准。
+The acceptance contract in `task_plan.md` at the project root is authoritative.
 
-## 风险
+## Risks
 
-- ChatGPT 内部接口和 DOM 可能变化。
-- 附件链接可能过期或缺少元数据。
-- 超大 ZIP / DOCX 受浏览器内存限制。
-- 上下文恢复不是原生历史写入。
+- ChatGPT's internal API and DOM may change.
+- Attachment links may expire or lack metadata.
+- Very large ZIP / DOCX files are limited by browser memory.
+- Context restore is not native history writing.
 
-## 验证与审查
+## Verification and review
 
-- 发布前审查见 [review.md](review.md)。
-- 自动测试、静态检查、按需组件注入和响应式界面均已验证。
-- 真实账户写入未执行，避免未经确认创建聊天。
+- Pre-release review: see [review.md](review.md).
+- Automated tests, static checks, on-demand library injection and the responsive UI have all been verified.
+- Writes to a real account were not performed, to avoid creating chats without confirmation.

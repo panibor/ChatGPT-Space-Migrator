@@ -1,33 +1,33 @@
-# v0.3.5：导入导出操作反馈优化
+# v0.3.5: Import/export action feedback
 
-## 状态
+## Status
 
-已完成，可发布。
+Done; ready to release.
 
-## 目标
+## Goals
 
-- 让点击导出、导入、试导、批量和停止后立即看到明确反馈。
-- 让长时间任务的当前阶段、进度和结果在按钮与任务区同时可见。
-- 防止重复点击，保持键盘和屏幕阅读器可以理解任务状态。
+- Show clear feedback right after clicking export, import, test import, batch and stop.
+- Make the current stage, progress and result of long tasks visible on both the button and the task area.
+- Prevent double clicks, and keep task state understandable from the keyboard and to screen readers.
 
-## 实现
+## Implementation
 
-- 导出按钮在准备、加载组件、正文、附件、ZIP 打包和结束阶段更新自身文案，并显示忙碌动画。
-- 导入文件夹预检显示“正在预检”，完成后显示有效聊天数量；试导和批量按钮显示当前阶段与数量。
-- 停止按钮点击后立即变为“正在停止…”，锁定重复请求，并通过 Toast 与任务详情确认请求已收到。
-- 导出任务区和导入进度区统一使用 `idle`、`ready`、`running`、`success`、`warning`、`error`、`stopped` 状态。
-- 主操作补充 `aria-busy`、`aria-live`、进度 `aria-valuetext` 和成功/失败语义。
+- The export button updates its own label through the prepare, library loading, text, attachments, ZIP packing and finish stages, and shows a busy animation.
+- The import folder check shows "Checking" and then the number of valid chats; the test-import and batch buttons show the current stage and count.
+- The stop button immediately changes to "Stopping…" after a click, locks against repeated requests, and confirms the request with a toast and the task details.
+- The export task area and the import progress area share the `idle`, `ready`, `running`, `success`, `warning`, `error` and `stopped` states.
+- Main actions get `aria-busy`, `aria-live`, progress `aria-valuetext` and success/failure semantics.
 
-## 验收
+## Acceptance
 
-- 自动测试 14/14 通过。
-- `npm run check` 通过，Manifest 与 package 版本均为 0.3.5。
-- `tool/tool.js` 通过 Node.js 语法检查。
-- UI 合约测试覆盖按钮状态钩子、任务状态标记、停止反馈和减少动效规则。
-- 未在用户真实 ChatGPT 账户执行导入或导出点击，避免产生聊天、模型用量或下载副作用。
+- Automated tests 14/14 pass.
+- `npm run check` passes; manifest and package versions are both 0.3.5.
+- `tool/tool.js` passes the Node.js syntax check.
+- UI contract tests cover button state hooks, task state markers, stop feedback and reduced-motion rules.
+- No import or export clicks were run on the user's real ChatGPT account, to avoid creating chats, using model quota or causing download side effects.
 
-## 影响
+## Impact
 
-- 任务运行期间主按钮会显示阶段文案，按钮宽度固定以减少布局跳动。
-- 完成后可以直接再次导出；导入报告按钮显示已完成结果数量。
-- 业务接口、导出 JSON 结构和导入协议不变。
+- While a task runs, the main button shows the stage label, and its width is fixed to reduce layout shift.
+- After finishing you can export again straight away; the import report button shows the number of finished results.
+- Business APIs, the export JSON structure and the import protocol are unchanged.

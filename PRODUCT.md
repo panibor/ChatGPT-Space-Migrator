@@ -1,9 +1,9 @@
 ---
-name: ChatGPT 空间迁移助手
-description: 面向普通用户的本地 ChatGPT 个人与团队空间备份、筛选导出和上下文恢复工具。
+name: ChatGPT Space Migrator
+description: A local tool for everyday users to back up, filter, export and restore context from ChatGPT personal and team workspaces.
 ---
 
-# 产品定义
+# Product definition
 
 ## Register
 
@@ -11,59 +11,59 @@ product
 
 ## Platform
 
-web（Chrome / Edge Manifest V3 扩展）
+web (Chrome / Edge Manifest V3 extension)
 
-## 用户
+## Users
 
-- 需要备份自己 ChatGPT 个人空间聊天的普通用户。
-- 需要迁移自己在 Team / Business 空间中聊天的成员。
-- 需要从大量记录中只挑选部分对话、附件或输出格式的用户。
+- Everyday users who need to back up chats from their ChatGPT personal workspace.
+- Members who need to migrate their own chats in a Team / Business workspace.
+- Users who want to pick only some chats, attachments or output formats out of a large history.
 
-## 目的
+## Purpose
 
-把必须在 F12 控制台运行的脚本变成可视化扩展：连接当前登录的 ChatGPT，筛选并导出个人或团队空间聊天，也能把精简 JSON 逐条恢复为目标空间中的独立新聊天。
+Turn scripts that had to be run in the DevTools (F12) console into a visual extension: connect to the signed-in ChatGPT, filter and export personal or team workspace chats, and restore compact JSON files one by one as separate new chats in a target workspace.
 
-## 定位
+## Positioning
 
-这是本地备份和上下文恢复工具，不是 OpenAI 官方迁移服务。它优先保证数据不外发、操作过程可核对、失败项可诊断。
+This is a local backup and context-restore tool, not an official OpenAI migration service. Its priorities are: data never leaves the user, every step can be checked, and failures can be diagnosed.
 
-## 核心能力
+## Core capabilities
 
-- 个人空间与 Team / Business 空间切换。
-- 普通、归档、项目聊天列表和特定对话选择。
-- JSON、Markdown、Word 三种格式任意组合。
-- 可选导出用户附件、可见图片、GPT 生成文件。
-- 引用标记清理、附件诊断报告和大批量进度控制。
-- JSON 文件夹预检、强制试导、批量恢复标题和结果报告。
+- Switch between personal and Team / Business workspaces.
+- Lists of regular, archived and project chats, with selection of specific chats.
+- JSON, Markdown and Word formats in any combination.
+- Optional export of user files, visible images and GPT-generated files.
+- Citation marker cleanup, attachment diagnostic reports and progress control for large batches.
+- JSON folder check, mandatory test import, batch restore with titles, and a result report.
 
-## 产品原则
+## Product principles
 
-1. 数据只在用户浏览器、本地文件与当前 ChatGPT 会话之间流转。
-2. 先显示轻量列表，选中后才读取完整聊天和附件。
-3. 正文导出与附件失败隔离，失败原因必须可追踪。
-4. 不把上下文恢复描述成原生历史写入。
-5. 高风险批量操作必须先用一条真实记录验证。
+1. Data only moves between the user's browser, local files and the current ChatGPT session.
+2. Show a lightweight list first; read full chats and attachments only after selection.
+3. Keep text export isolated from attachment failures; every failure reason must be traceable.
+4. Never describe context restore as native history writing.
+5. High-risk batch operations must first be verified on one real record.
 
-## 个性
+## Personality
 
-克制、直接、可信。像可靠的桌面备份工具，而不是营销页面或技术控制台。
+Restrained, direct, trustworthy. Like a reliable desktop backup tool, not a marketing page or a technical console.
 
-## 不采用的方向
+## Directions not taken
 
-- 不要求用户复制 Token、Workspace ID 或打开 F12。
-- 不使用第三方服务器、遥测、远程脚本或运行时 CDN。
-- 不堆叠装饰性卡片、渐变、玻璃效果和无意义动效。
-- 不隐藏限流、附件失效、上下文过长等真实风险。
+- Don't make users copy a token or Workspace ID, or open DevTools.
+- No third-party servers, telemetry, remote scripts or runtime CDN.
+- No piles of decorative cards, gradients, glass effects or pointless motion.
+- Don't hide real risks such as rate limits, expired attachments or overly long context.
 
-## 无障碍
+## Accessibility
 
-- 键盘可完成空间、筛选、选择和任务控制。
-- 正文对比度至少 4.5:1，主要正文目标 7:1。
-- 状态不只依赖颜色，必须同时有文字和图标/符号。
-- 支持 `prefers-reduced-motion`，焦点样式清晰可见。
+- Workspace, filters, selection and task controls all work from the keyboard.
+- Body text contrast at least 4.5:1, aiming for 7:1 on main text.
+- State never relies on color alone; it always has text plus an icon or symbol.
+- Supports `prefers-reduced-motion`; focus styles are clearly visible.
 
-## 产品边界
+## Product limits
 
-- ChatGPT 网页内部接口和 DOM 可能随时变化。
-- 导入只会新建一条包含旧问答上下文的消息，不能恢复原消息气泡、消息 ID、分支、模型状态或精确时间线。
-- 用户只能导出当前账户有权访问的数据。
+- ChatGPT's internal web API and DOM can change at any time.
+- Import only creates one new message holding the old Q&A as context; it cannot restore original message bubbles, message IDs, branches, model state or the exact timeline.
+- Users can only export data the current account has access to.

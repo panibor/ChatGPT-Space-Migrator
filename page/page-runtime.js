@@ -8,7 +8,7 @@
     const VERSION = 1;
     const PAGE_LIMIT = 100;
     const PROJECT_LIMIT = 50;
-    const REFORMAT_PROMPT = "重新整理一下内容排版并进行输出";
+    const REFORMAT_PROMPT = "Please reformat the content above and output it again.";
     const ASSISTANT_SELECTOR = "[data-message-author-role='assistant']";
     const core = window.ChatMigrationCore;
     const workspaces = new Map();
@@ -39,7 +39,7 @@
         };
         const action = actions[message.action];
 
-        if (!action) throw createError("UNKNOWN_ACTION", "不支持的扩展操作");
+        if (!action) throw createError("UNKNOWN_ACTION", "Unsupported extension action");
         const result = await action(message.payload || {});
         respond(message.requestId, true, result, null);
     }
@@ -167,8 +167,8 @@
             } catch {}
         }
 
-        const status = lastStatus ? `（最后一次 HTTP ${lastStatus}）` : "";
-        throw createError("AUTH_FAILED", `无法取得有效登录令牌${status}，请刷新 ChatGPT 或打开任意一条聊天后重试`);
+        const status = lastStatus ? ` (last HTTP ${lastStatus})` : "";
+        throw createError("AUTH_FAILED", `Could not get a valid sign-in token${status}. Refresh ChatGPT or open any chat, then try again`);
     }
 
     function addWorkspace(candidate) {
@@ -260,19 +260,19 @@
         const maxAttempts = attempts || 4;
 
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
-            if (job?.cancelled) throw createError("JOB_STOPPED", "任务已停止");
+            if (job?.cancelled) throw createError("JOB_STOPPED", "Task stopped");
             const response = await fetch(url, { credentials: "include", ...options });
             if (response.ok) return response;
 
             if (response.status !== 429 && response.status < 500) {
                 const body = await response.text().catch(() => "");
-                const error = createError("API_ERROR", `ChatGPT 接口返回 HTTP ${response.status}`, body.slice(0, 240));
+                const error = createError("API_ERROR", `ChatGPT API returned HTTP ${response.status}`, body.slice(0, 240));
                 error.status = response.status;
                 throw error;
             }
 
             if (attempt === maxAttempts - 1) {
-                const error = createError("API_RETRY_EXHAUSTED", `多次请求仍失败（HTTP ${response.status}）`);
+                const error = createError("API_RETRY_EXHAUSTED", `Request still failing after several retries (HTTP ${response.status})`);
                 error.status = response.status;
                 throw error;
             }
@@ -300,7 +300,7 @@
             const query = new URLSearchParams({ include_has_versions: "true", num_turns: "100" });
             if (before) query.set("before", before);
             const data = await requestJson(`/backend-api/conversations/${encodeURIComponent(conversationId)}?${query}`, workspaceId, job);
-            if (!Array.isArray(data?.messages)) throw createError("DETAIL_FORMAT_CHANGED", "新版聊天详情接口没有返回 messages 数组");
+            if (!Array.isArray(data?.messages)) throw createError("DETAIL_FORMAT_CHANGED", "The new chat detail API did not return a messages array");
             firstPage ||= data;
             pageGroups.unshift(data.messages);
 
@@ -344,7 +344,7 @@
         const updateTime = core.timeSeconds(item.update_time ?? item.updated_at ?? item.updateTime) || createTime;
         return {
             id: item.id,
-            title: core.cleanText(item.title || "未命名对话"),
+            title: core.cleanText(item.title || "Untitled chat"),
             createTime,
             updateTime,
             archived: Boolean(item.is_archived ?? extra?.archived),
@@ -367,7 +367,7 @@
         current.projectTitle ||= item.projectTitle;
         current.createTime ||= item.createTime;
         current.updateTime = Math.max(current.updateTime || 0, item.updateTime || 0);
-        if (current.title === "未命名对话" && item.title) current.title = item.title;
+        if (current.title === "Untitled chat" && item.title) current.title = item.title;
     }
 
     function normalizeProject(item) {
@@ -376,7 +376,7 @@
         if (!id) return null;
         return {
             id,
-            title: core.cleanText(gizmo?.display?.name || gizmo?.name || item?.display?.name || "未命名项目")
+            title: core.cleanText(gizmo?.display?.name || gizmo?.name || item?.display?.name || "Untitled project")
         };
     }
 
@@ -432,7 +432,7 @@
                         data = await requestJson(`/backend-api/conversations?${query}`, workspaceId, job);
                     } catch (error) {
                         if (!archived || map.size === 0) throw error;
-                        warnings.push(`归档聊天未加载：${error.message}`);
+                        warnings.push(`Archived chats not loaded: ${error.message}`);
                         emit(requestId, "list-warning", { message: warnings[warnings.length - 1] });
                         break;
                     }
@@ -465,7 +465,7 @@
                         } while (cursor);
                     }
                 } catch (error) {
-                    warnings.push(`项目聊天未加载：${error.message}`);
+                    warnings.push(`Project chats not loaded: ${error.message}`);
                     emit(requestId, "list-warning", { message: warnings[warnings.length - 1] });
                 }
             }
@@ -529,7 +529,7 @@
                             fileId,
                             messageId: message.id,
                             ownerRole: role,
-                            name: /image/i.test(part.content_type || "") ? "可见图片" : fileId,
+                            name: /image/i.test(part.content_type || "") ? "Visible image" : fileId,
                             mimeType: "",
                             categories: new Set(["visibleImages"])
                         });
@@ -545,7 +545,7 @@
                         sandboxPath,
                         messageId: message.id,
                         ownerRole: role,
-                        name: sandboxPath.split("/").pop() || "GPT 生成文件",
+                        name: sandboxPath.split("/").pop() || "GPT-generated file",
                         mimeType: "",
                         categories: new Set(["gptFiles"])
                     });
@@ -606,7 +606,7 @@
         if (/json/i.test(metadataType)) {
             const metadata = await metadataResponse.json();
             const downloadUrl = metadata.download_url || metadata.url;
-            if (!downloadUrl) throw createError("ATTACHMENT_URL_MISSING", "附件下载地址缺失或已过期");
+            if (!downloadUrl) throw createError("ATTACHMENT_URL_MISSING", "Attachment download URL is missing or expired");
             let safeUrl;
             try {
                 safeUrl = core.allowedDownloadUrl(downloadUrl, location.origin);
@@ -629,7 +629,7 @@
 
         const mimeType = response.headers.get("content-type") || reference.mimeType || "application/octet-stream";
         const dispositionName = filenameFromDisposition(response.headers.get("content-disposition"));
-        let name = core.sanitizeFilename(dispositionName || suggestedName, "附件");
+        let name = core.sanitizeFilename(dispositionName || suggestedName, "attachment");
         if (!/\.[a-z0-9]{1,8}$/i.test(name)) name += extensionFromMime(mimeType);
 
         return {
@@ -663,19 +663,19 @@
                 messageId: item.messageId,
                 name: item.name,
                 categories: item.categories,
-                reason: "用户未选择该附件类别"
+                reason: "Attachment type not selected by user"
             });
         });
 
         for (let index = 0; index < selected.length; index++) {
             const reference = selected[index];
-            if (job.cancelled) throw createError("JOB_STOPPED", "任务已停止");
+            if (job.cancelled) throw createError("JOB_STOPPED", "Task stopped");
             emit(requestId, "export-progress", {
                 jobId: job.id,
                 phase: "attachment",
                 current: index + 1,
                 total: selected.length,
-                title: conversation.title || "未命名对话",
+                title: conversation.title || "Untitled chat",
                 attachment: reference.name
             });
 
@@ -714,25 +714,25 @@
 
     function reportMarkdown(report) {
         const lines = [
-            "# 附件诊断报告",
+            "# Attachment diagnostic report",
             "",
-            `生成时间：${report.generatedAt}`,
-            `发现：${report.detected}`,
-            `成功：${report.downloaded.length}`,
-            `跳过：${report.skipped.length}`,
-            `失败：${report.failed.length}`,
+            `Generated: ${report.generatedAt}`,
+            `Found: ${report.detected}`,
+            `Downloaded: ${report.downloaded.length}`,
+            `Skipped: ${report.skipped.length}`,
+            `Failed: ${report.failed.length}`,
             ""
         ];
 
         if (report.failed.length) {
-            lines.push("## 失败项", "");
-            report.failed.forEach(item => lines.push(`- ${item.name}：${item.error}`));
+            lines.push("## Failed", "");
+            report.failed.forEach(item => lines.push(`- ${item.name}: ${item.error}`));
             lines.push("");
         }
 
         if (report.skipped.length) {
-            lines.push("## 跳过项", "");
-            report.skipped.forEach(item => lines.push(`- ${item.name}：${item.reason}`));
+            lines.push("## Skipped", "");
+            report.skipped.forEach(item => lines.push(`- ${item.name}: ${item.reason}`));
             lines.push("");
         }
 
@@ -740,7 +740,7 @@
     }
 
     async function conversationDocx(conversation) {
-        if (!window.docx) throw createError("DOCX_NOT_READY", "Word 生成组件未加载");
+        if (!window.docx) throw createError("DOCX_NOT_READY", "Word export library not loaded");
         const { Document, Packer, Paragraph, TextRun, HeadingLevel } = window.docx;
         const children = [
             new Paragraph({ text: conversation.title, heading: HeadingLevel.TITLE })
@@ -748,7 +748,7 @@
 
         for (const message of conversation.messages) {
             children.push(new Paragraph({
-                text: message.role === "user" ? "用户" : "ChatGPT",
+                text: message.role === "user" ? "User" : "ChatGPT",
                 heading: HeadingLevel.HEADING_1,
                 spacing: { before: 260, after: 100 }
             }));
@@ -763,12 +763,12 @@
         }
 
         if (conversation.attachments?.length) {
-            children.push(new Paragraph({ text: "附件", heading: HeadingLevel.HEADING_1 }));
+            children.push(new Paragraph({ text: "Attachments", heading: HeadingLevel.HEADING_1 }));
             conversation.attachments.forEach(item => children.push(new Paragraph({ text: `${item.name} — ${item.path}`, bullet: { level: 0 } })));
         }
 
         const documentFile = new Document({
-            creator: "ChatGPT 空间迁移助手",
+            creator: "ChatGPT Space Migrator",
             title: conversation.title,
             sections: [{ properties: {}, children }]
         });
@@ -792,11 +792,11 @@
     }
 
     async function startExport(payload, requestId) {
-        if (!window.JSZip) throw createError("ZIP_NOT_READY", "压缩组件未加载");
+        if (!window.JSZip) throw createError("ZIP_NOT_READY", "ZIP library not loaded");
         const formats = Array.isArray(payload.formats) ? payload.formats.filter(item => ["json", "markdown", "word"].includes(item)) : [];
         const entries = Array.isArray(payload.entries) ? payload.entries.filter(item => item?.id) : [];
-        if (!formats.length) throw createError("NO_FORMAT", "请至少选择一种导出格式");
-        if (!entries.length) throw createError("NO_CONVERSATION", "没有选中要导出的聊天");
+        if (!formats.length) throw createError("NO_FORMAT", "Select at least one export format");
+        if (!entries.length) throw createError("NO_CONVERSATION", "No chats selected for export");
 
         const jobId = payload.jobId || crypto.randomUUID();
         const job = { id: jobId, cancelled: false };
@@ -823,17 +823,17 @@
             emit(requestId, "export-progress", { jobId, phase: "conversation", current: completed + 1, total: entries.length, title: entry.title });
             const raw = await fetchConversation(entry.id, entry.workspaceId || payload.workspaceId || null, job);
             const conversationDate = core.dateStamp(entry.updateTime || entry.createTime) || dateStamp();
-            let base = core.sanitizeFilename(`${conversationDate}_${entry.title}`, `聊天_${index + 1}`);
+            let base = core.sanitizeFilename(`${conversationDate}_${entry.title}`, `chat_${index + 1}`);
             base = uniqueName(base, usedBases);
             const root = entry.projectTitle
-                ? zip.folder(`项目/${core.sanitizeFilename(entry.projectTitle, "未命名项目")}/${base}`)
-                : zip.folder(`聊天/${base}`);
+                ? zip.folder(`Projects/${core.sanitizeFilename(entry.projectTitle, "Untitled project")}/${base}`)
+                : zip.folder(`Chats/${base}`);
             let attachmentResult = { detected: 0, files: [] };
             if (attachmentEnabled) {
-                attachmentResult = await appendAttachments(root.folder("附件"), raw, entry.workspaceId || null, attachmentChoices, job, report, requestId);
+                attachmentResult = await appendAttachments(root.folder("Attachments"), raw, entry.workspaceId || null, attachmentChoices, job, report, requestId);
                 report.detected += attachmentResult.detected;
             }
-            const model = core.normalizeConversation(raw, entry, attachmentResult.files.map(item => ({ ...item, path: `附件/${item.path}` })));
+            const model = core.normalizeConversation(raw, entry, attachmentResult.files.map(item => ({ ...item, path: `Attachments/${item.path}` })));
 
             if (formats.includes("json")) root.file(`${base}.json`, JSON.stringify(model, null, 2));
             if (formats.includes("markdown")) root.file(`${base}.md`, core.toMarkdown(model));
@@ -869,14 +869,14 @@
             const workers = attachmentEnabled ? [worker()] : [worker(), worker()];
             await Promise.all(workers);
             if (exported === 0 && entries.length > 0) {
-                const reason = failures[0]?.error?.message || "聊天详情接口没有返回可导出的内容";
-                throw createError("EXPORT_ALL_FAILED", `全部聊天导出失败：${reason}`, failures);
+                const reason = failures[0]?.error?.message || "The chat detail API returned nothing exportable";
+                throw createError("EXPORT_ALL_FAILED", `All chats failed to export: ${reason}`, failures);
             }
             if (attachmentEnabled) {
-                zip.file("附件诊断报告.json", JSON.stringify(report, null, 2));
-                zip.file("附件诊断报告.md", reportMarkdown(report));
+                zip.file("attachment-report.json", JSON.stringify(report, null, 2));
+                zip.file("attachment-report.md", reportMarkdown(report));
             }
-            zip.file("导出结果.json", JSON.stringify({
+            zip.file("export-result.json", JSON.stringify({
                 format: "chatgpt-space-export-report-v1",
                 generatedAt: new Date().toISOString(),
                 requested: entries.length,
@@ -923,6 +923,7 @@
         return document.querySelector("button[data-testid='send-button']") ||
             document.querySelector("button[data-testid='fruitjuice-send-button']") ||
             document.querySelector("button[aria-label*='Send']") ||
+            // Chinese-locale ChatGPT UI fallback
             document.querySelector("button[aria-label*='发送']");
     }
 
@@ -930,6 +931,7 @@
         return document.querySelector("button[data-testid='stop-button']") ||
             document.querySelector("button[aria-label*='Stop generating']") ||
             document.querySelector("button[aria-label*='Stop response']") ||
+            // Chinese-locale ChatGPT UI fallbacks
             document.querySelector("button[aria-label*='停止生成']") ||
             document.querySelector("button[aria-label*='停止回答']");
     }
@@ -941,7 +943,7 @@
     async function waitFor(check, timeout, job, message) {
         const started = Date.now();
         while (Date.now() - started < timeout) {
-            if (job?.cancelled) throw createError("JOB_STOPPED", "任务已停止");
+            if (job?.cancelled) throw createError("JOB_STOPPED", "Task stopped");
             try {
                 const result = check();
                 if (result) return result;
@@ -967,12 +969,12 @@
     }
 
     async function sendComposerMessage(text, job, errorMessage) {
-        const composer = await waitFor(findComposer, 60000, job, "没有找到 ChatGPT 输入框；请检查登录或验证页面");
+        const composer = await waitFor(findComposer, 60000, job, "ChatGPT input box not found; check that you are signed in and not on a verification page");
         if (!setComposerText(composer, text)) throw createError("COMPOSER_FAILED", errorMessage);
         const sendButton = await waitFor(() => {
             const button = findSendButton();
             return button && !button.disabled ? button : null;
-        }, 15000, job, "没有找到可用的发送按钮");
+        }, 15000, job, "No usable Send button found");
         sendButton.click();
     }
 
@@ -1029,7 +1031,7 @@
     }
 
     async function renameConversationFromUi(conversationId, title, job) {
-        const link = await waitFor(() => findConversationLink(conversationId), 15000, job, "侧栏尚未显示新聊天");
+        const link = await waitFor(() => findConversationLink(conversationId), 15000, job, "The new chat has not appeared in the sidebar yet");
         const container = link.closest("li") || link.parentElement?.parentElement || link.parentElement;
         link.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true, view: window }));
 
@@ -1039,9 +1041,10 @@
             return Array.from(document.querySelectorAll("input[type='text']"))
                 .find(candidate => {
                     const marker = `${candidate.getAttribute("aria-label") || ""} ${candidate.dataset.testid || ""}`;
+                    // Chinese-locale labels kept as fallbacks
                     return /(rename|title|conversation|重命名|标题)/i.test(marker) && isVisible(candidate);
                 }) || null;
-        }, 8000, job, "侧栏没有进入标题编辑状态");
+        }, 8000, job, "The sidebar did not enter title edit mode");
 
         input.focus();
         setTextInputValue(input, title);
@@ -1049,7 +1052,7 @@
         input.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, cancelable: true, key: "Enter", code: "Enter" }));
 
         const expected = core.cleanText(title);
-        await waitFor(() => core.cleanText(findConversationLink(conversationId)?.innerText) === expected, 10000, job, "侧栏标题保存后没有更新");
+        await waitFor(() => core.cleanText(findConversationLink(conversationId)?.innerText) === expected, 10000, job, "The sidebar title did not update after saving");
         return { method: "ui" };
     }
 
@@ -1059,7 +1062,7 @@
         let lastMessage = "";
 
         for (let attempt = 0; attempt < 3; attempt++) {
-            if (job?.cancelled) throw createError("JOB_STOPPED", "任务已停止");
+            if (job?.cancelled) throw createError("JOB_STOPPED", "Task stopped");
             try {
                 const response = await fetch(`/backend-api/conversation/${encodeURIComponent(conversationId)}`, {
                     credentials: "include",
@@ -1082,8 +1085,8 @@
             return await renameConversationFromUi(conversationId, title, job);
         } catch (uiError) {
             if (uiError.code === "JOB_STOPPED") throw uiError;
-            const suffix = lastStatus ? `（HTTP ${lastStatus}）` : lastMessage ? `：${lastMessage}` : "";
-            const error = createError("RENAME_FAILED", `标题恢复失败${suffix}`, {
+            const suffix = lastStatus ? ` (HTTP ${lastStatus})` : lastMessage ? `: ${lastMessage}` : "";
+            const error = createError("RENAME_FAILED", `Failed to restore title${suffix}`, {
                 apiResponse: lastMessage || null,
                 uiError: uiError.message
             });
@@ -1096,7 +1099,7 @@
         const currentWorkspaceId = getCookie("_account") || null;
         const expectedWorkspaceId = payload.workspaceId || null;
         if (expectedWorkspaceId !== currentWorkspaceId) {
-            throw createError("WORKSPACE_MISMATCH", "当前 ChatGPT 标签页不在所选目标空间，请先在 ChatGPT 中切换空间后重新连接", {
+            throw createError("WORKSPACE_MISMATCH", "The current ChatGPT tab is not in the selected target workspace. Switch workspace in ChatGPT, then reconnect", {
                 expectedWorkspaceId,
                 currentWorkspaceId
             });
@@ -1109,16 +1112,16 @@
 
         try {
             const firstReplyCount = assistantMessages().length;
-            await sendComposerMessage(payload.prompt, job, "无法把历史记录写入输入框");
+            await sendComposerMessage(payload.prompt, job, "Could not put the chat history into the input box");
             emit(requestId, "import-progress", { jobId, phase: "waiting-conversation", title: payload.title });
 
-            const conversationId = await waitFor(currentConversationId, 60000, job, "发送后没有取得新 Conversation ID");
+            const conversationId = await waitFor(currentConversationId, 60000, job, "No new conversation ID after sending");
             emit(requestId, "import-progress", { jobId, phase: "waiting-reply", title: payload.title, conversationId });
             await waitFor(() => {
                 return assistantMessages().slice(firstReplyCount)
-                    .some(node => /^已恢复[。.!！]?$/.test(core.cleanText(node.innerText)));
-            }, 300000, job, "等待“已恢复”回复超时");
-            await waitForAssistantCompletion(firstReplyCount, job, "等待上下文确认回复完成超时");
+                    .some(node => /^restored[.!]?$/i.test(core.cleanText(node.innerText)));
+            }, 300000, job, "Timed out waiting for the \"Restored\" reply");
+            await waitForAssistantCompletion(firstReplyCount, job, "Timed out waiting for the context confirmation reply to finish");
 
             let reformatted = true;
             let titleRestored = true;
@@ -1129,13 +1132,13 @@
             try {
                 const reformatReplyCount = assistantMessages().length;
                 emit(requestId, "import-progress", { jobId, phase: "sending-reformat", title: payload.title, conversationId });
-                await sendComposerMessage(REFORMAT_PROMPT, job, "无法把整理要求写入输入框");
+                await sendComposerMessage(REFORMAT_PROMPT, job, "Could not put the reformat request into the input box");
                 emit(requestId, "import-progress", { jobId, phase: "waiting-reformat", title: payload.title, conversationId });
-                await waitForAssistantCompletion(reformatReplyCount, job, "等待整理后的回答完成超时");
+                await waitForAssistantCompletion(reformatReplyCount, job, "Timed out waiting for the reformatted reply to finish");
             } catch (error) {
                 if (error.code === "JOB_STOPPED") throw error;
                 reformatted = false;
-                warnings.push("内容已恢复，但自动整理未完成");
+                warnings.push("Content restored, but automatic reformatting did not finish");
                 warningDetails.reformat = serializeError(error);
             }
 
@@ -1146,7 +1149,7 @@
             } catch (error) {
                 if (error.code === "JOB_STOPPED") throw error;
                 titleRestored = false;
-                warnings.push("标题未自动恢复，请在 ChatGPT 侧边栏手动重命名");
+                warnings.push("Title was not restored automatically; rename it manually in the ChatGPT sidebar");
                 warningDetails.title = serializeError(error);
             }
             return {
@@ -1157,7 +1160,7 @@
                 reformatted,
                 titleRestored,
                 titleMethod,
-                warning: warnings.length ? warnings.join("；") : null,
+                warning: warnings.length ? warnings.join("; ") : null,
                 warningDetails: warnings.length ? warningDetails : null
             };
         } finally {

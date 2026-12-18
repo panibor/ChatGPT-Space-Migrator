@@ -1,24 +1,24 @@
-# v0.3.3：导入成功状态与空间名称修复
+# v0.3.3: Import success state and workspace name fixes
 
-## 状态
+## Status
 
-已完成，可发布。
+Done; ready to release.
 
-## 修复内容
+## Fixes
 
-- 聊天正文已创建并收到“已恢复”后即判定正文导入成功。
-- 标题接口失败只记录警告，不再显示“试导未通过”，也不会重复导入同一文件。
-- 标题恢复前增加短延迟，并进行最多三次有限重试。
-- 新版 `/backend-api/accounts` 返回 `items[].id/name` 时，直接读取真实团队空间名称。
-- 保留旧版账号目录结构兼容，不放宽通用 UUID 扫描规则。
+- Content import counts as successful as soon as the chat is created and "Restored" is received.
+- A failed title API only logs a warning; it no longer shows "test import failed" and won't import the same file again.
+- Adds a short delay before title restore, with up to three limited retries.
+- When the new `/backend-api/accounts` returns `items[].id/name`, the real team workspace names are read directly.
+- Keeps compatibility with the old account directory shape, without loosening the generic UUID scan rules.
 
-## 验收
+## Acceptance
 
-- 账号目录中的两个空间显示为 `JACK.3207` 和 `ZHOUDAN`。
-- 标题 PATCH 连续返回 HTTP 400 时，正文导入结果为成功带警告，试导通过并开放剩余批量导入。
-- 结果报告状态为 `success_with_warning`，保存 Conversation ID、标题状态和警告。
-- 标题 PATCH 返回 200 时仍显示“已创建聊天并恢复标题”。
-- 浏览器控制台 0 error、0 warning。
-- 自动测试、项目检查、JavaScript 语法检查和依赖审计通过。
+- The two workspaces in the account directory show as `JACK.3207` and `ZHOUDAN`.
+- When the title PATCH keeps returning HTTP 400, the content import result is success with warnings, the test import passes and the remaining batch import unlocks.
+- The result report status is `success_with_warning`, with the conversation ID, title status and warnings saved.
+- When the title PATCH returns 200, it still shows "Chat created and title restored".
+- Browser console: 0 errors, 0 warnings.
+- Automated tests, project check, JavaScript syntax check and dependency audit pass.
 
-完整审查与验证证据见 [review.md](review.md)。
+Full review and verification evidence: [review.md](review.md).

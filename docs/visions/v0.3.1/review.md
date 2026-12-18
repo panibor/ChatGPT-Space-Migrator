@@ -1,52 +1,52 @@
-# v0.3.1 发布审查
+# v0.3.1 release review
 
-> 生成日期：2026-09-07  
-> 范围：聊天摘要时间解析与导出目录日期  
-> 模式：基于 v0.3.0 发布目录的差异审查
+> Generated: 2026-09-07  
+> Scope: chat summary time parsing and export folder dates  
+> Mode: diff review against the v0.3.0 release folder
 
-## 1. 结论
+## 1. Conclusion
 
-未发现阻断发布的问题。修复只覆盖时间标准化、摘要字段兼容和导出目录日期，不改变 ChatGPT 请求接口、消息净化模型或导入流程。
+No release-blocking issues found. The fix only covers time normalization, summary field compatibility and export folder dates; it does not change ChatGPT request APIs, the message cleanup model or the import flow.
 
-## 2. 根因与修复核对
+## 2. Root cause and fix check
 
-| 项目 | 结果 |
+| Item | Result |
 | --- | --- |
-| ISO 时间字符串 | 转换为毫秒后再标准化为秒 |
-| 秒时间戳 | 自动乘以 1000 |
-| 毫秒时间戳 | 保持原值 |
-| 数字字符串 | 按数值时间戳处理 |
-| 无效或越界时间 | 返回空值并使用安全回退日期 |
-| 新旧字段 | 六种字段名均已兼容 |
+| ISO time string | Converted to milliseconds, then normalized to seconds |
+| Second timestamp | Multiplied by 1000 automatically |
+| Millisecond timestamp | Kept as is |
+| Numeric string | Treated as a numeric timestamp |
+| Invalid or out-of-range time | Returns empty and uses a safe fallback date |
+| Old and new fields | All six field names supported |
 
-## 3. 风险评分
+## 3. Risk score
 
-| 维度 | 分数 | 依据 |
+| Dimension | Score | Basis |
 | --- | --- | --- |
-| 影响面 | 1/2 | 涉及共享时间函数和页面导出 Runtime |
-| 复杂度 | 0/2 | 线性格式归一化，无异步状态变化 |
-| 边界风险 | 0/2 | 不改变外部接口契约 |
-| 数据一致性 | 0/2 | 不写入或迁移用户数据 |
-| 验证 | 0/2 | 自动测试和真实浏览器导出均已覆盖 |
-| 高风险附加 | +0 | 不涉及认证、权限、计费或数据删除 |
-| **总分** | **1/10** | **低风险** |
+| Blast radius | 1/2 | Touches the shared time function and the page export runtime |
+| Complexity | 0/2 | Linear format normalization, no async state changes |
+| Boundary risk | 0/2 | No change to external API contracts |
+| Data consistency | 0/2 | No user data written or migrated |
+| Verification | 0/2 | Covered by automated tests and a real browser export |
+| High-risk extras | +0 | No authentication, permissions, billing or data deletion |
+| **Total** | **1/10** | **Low risk** |
 
-## 4. 验证证据
+## 4. Verification evidence
 
-- `npm test`：12/12 通过。
-- `npm run check`：通过。
-- `npm audit --audit-level=high`：0 个漏洞。
-- 项目 JavaScript `node --check`：通过。
-- ISO 时间浏览器回归：聊天更新时间正确显示。
-- 三格式真实 ZIP：JSON、Markdown、DOCX 均存在。
-- JSON 与 DOCX 正文：测试问答均存在。
-- DOCX 结构：`word/document.xml` 存在。
-- 浏览器控制台：0 error、0 warning。
+- `npm test`: 12/12 pass.
+- `npm run check`: pass.
+- `npm audit --audit-level=high`: 0 vulnerabilities.
+- Project JavaScript `node --check`: pass.
+- ISO time browser regression: chat updated time shows correctly.
+- Real three-format ZIP: JSON, Markdown and DOCX all present.
+- JSON and DOCX text: test Q&A present in both.
+- DOCX structure: `word/document.xml` present.
+- Browser console: 0 errors, 0 warnings.
 
-## 5. 剩余风险
+## 5. Remaining risk
 
-ChatGPT 内部接口不属于公开稳定 API，后续若再次更改字段名或返回结构，仍需按实际响应补充兼容。当前实现对未知或无效时间值会安全回退，不会再因日期解析导致整批导出失败。
+ChatGPT's internal API is not a public, stable API; if field names or the response shape change again, compatibility will need to be added based on the real responses. The current implementation falls back safely on unknown or invalid time values, so date parsing can no longer stop a whole export.
 
-## 6. 发布建议
+## 6. Release recommendation
 
-可以发布 v0.3.1。v0.3.0 未兼容 ISO 时间摘要，不应继续作为推荐下载版本。
+v0.3.1 can be released. v0.3.0 did not support ISO time summaries and should no longer be the recommended download.

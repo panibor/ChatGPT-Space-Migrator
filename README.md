@@ -1,157 +1,161 @@
-# ChatGPT 空间迁移助手
+# ChatGPT Space Migrator
 
-一个面向普通用户的 Chrome / Edge Manifest V3 扩展，用于在浏览器本地备份 ChatGPT 个人空间和 Team / Business 空间聊天，并从精简 JSON 恢复可继续对话的历史上下文。
+> English translation of [Huangjiaming95/ChatGPT-Space-Migrator](https://github.com/Huangjiaming95/ChatGPT-Space-Migrator). The UI, messages, restore prompt, tests and docs are translated; behaviour is unchanged.
 
-无需打开 F12，无需手动复制 Access Token，也不会把聊天内容发送到第三方服务器。
+A Chrome / Edge Manifest V3 extension for everyday users. It backs up chats from your ChatGPT personal workspace and Team / Business workspaces locally in the browser, and restores history from compact JSON as context you can keep chatting with.
 
-[![版本](https://img.shields.io/badge/版本-v0.3.5-C17A00)](https://github.com/Huangjiaming95/ChatGPT-Space-Migrator/releases/tag/v0.3.5)
-[![Chrome](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?logo=googlechrome&logoColor=white)](#浏览器要求)
-[![Edge](https://img.shields.io/badge/Edge-支持-0078D7?logo=microsoftedge&logoColor=white)](#浏览器要求)
-[![运行方式](https://img.shields.io/badge/运行方式-浏览器本地-2E7D32)](#权限与隐私)
-[![License](https://img.shields.io/badge/License-未授权再分发-lightgrey)](#许可证)
+No need to open DevTools (F12), no need to copy an access token by hand, and chat content is never sent to third-party servers.
+
+[![Version](https://img.shields.io/badge/Version-v0.3.5-C17A00)](https://github.com/Huangjiaming95/ChatGPT-Space-Migrator/releases/tag/v0.3.5)
+[![Chrome](https://img.shields.io/badge/Chrome-Manifest_V3-4285F4?logo=googlechrome&logoColor=white)](#browser-requirements)
+[![Edge](https://img.shields.io/badge/Edge-Supported-0078D7?logo=microsoftedge&logoColor=white)](#browser-requirements)
+[![Runs](https://img.shields.io/badge/Runs-Locally_in_browser-2E7D32)](#permissions-and-privacy)
+[![License](https://img.shields.io/badge/License-No_redistribution_license-lightgrey)](#license)
 
 > [!IMPORTANT]
-> 本项目通过 ChatGPT 网页内部接口工作，并非 OpenAI 官方迁移工具。导入是“把旧问答作为上下文恢复到独立新聊天”，不是向 ChatGPT 数据库写回原始消息。
+> This project works through ChatGPT's internal web API and is not an official OpenAI migration tool. Import means "restore old Q&A as context in a separate new chat"; it does not write the original messages back into ChatGPT's database.
 
-![ChatGPT 空间迁移助手导出界面](docs/images/export-success.png)
+![ChatGPT Space Migrator export screen](docs/images/export-success.png)
 
-## 快速导航
+## Quick links
 
-- [功能](#功能)
-- [安装](#安装)
-- [导出聊天](#导出聊天)
-- [导入聊天](#导入聊天)
-- [权限与隐私](#权限与隐私)
-- [常见问题](#常见问题)
-- [本地开发与验证](#本地开发与验证)
+- [Features](#features)
+- [Installation](#installation)
+- [Exporting chats](#exporting-chats)
+- [Importing chats](#importing-chats)
+- [Permissions and privacy](#permissions-and-privacy)
+- [FAQ](#faq)
+- [Local development and testing](#local-development-and-testing)
 
-## 它能做什么
+## What it can do
 
-| 需求 | 支持情况 | 说明 |
+| Need | Support | Notes |
 | --- | --- | --- |
-| 个人空间备份 | 支持 | 普通、归档和项目聊天统一加载 |
-| Team / Business 空间备份 | 支持 | 使用真实空间名称，不要求手填 Workspace ID |
-| 选择特定聊天导出 | 支持 | 可按标题、项目、状态和日期筛选 |
-| JSON / Markdown / Word | 支持 | 三种格式可任意组合 |
-| 附件、图片和 GPT 文件 | 可选 | 逐项下载，失败会生成诊断报告 |
-| 批量恢复为独立新聊天 | 支持 | 每份有效 JSON 创建一条新聊天并严格串行处理 |
-| 恢复原标题 | 尽力恢复 | 接口失败后尝试侧栏重命名，仍失败则在报告中提示 |
-| 原样恢复旧消息气泡和分支 | 不支持 | ChatGPT 没有公开的历史消息写入接口 |
+| Back up personal workspace | Yes | Regular, archived and project chats load together |
+| Back up Team / Business workspace | Yes | Uses the real workspace name; no need to type a Workspace ID |
+| Export selected chats | Yes | Filter by title, project, status and date |
+| JSON / Markdown / Word | Yes | Any combination of the three formats |
+| Attachments, images and GPT files | Optional | Downloaded one by one; failures produce a diagnostic report |
+| Batch restore as separate new chats | Yes | Each valid JSON creates one new chat, processed strictly one at a time |
+| Restore original title | Best effort | Falls back to sidebar rename if the API fails; still failing is noted in the report |
+| Restore original message bubbles and branches | No | ChatGPT has no public API for writing history messages |
 
-## 功能
+## Features
 
-- 支持 ChatGPT 个人空间和多个 Team / Business 空间。
-- 团队空间使用真实名称显示，Workspace ID 只在内部请求中使用。
-- 统一加载普通聊天、归档聊天和项目聊天。
-- 支持按标题、项目名、Conversation ID、范围、归档状态和日期筛选。
-- 支持只选择部分聊天导出，也可以全选筛选结果。
-- 支持 JSON、Markdown、Word 三种格式，可任意组合。
-- 可选下载用户上传附件、可见图片和 GPT 生成文件。
-- 生成 JSON 与 Markdown 两份附件诊断报告。
-- 自动清理搜索参数、思考元数据、隐藏消息和引用私有标记。
-- 只保留用户输入与 ChatGPT 最终可见回答。
-- 大量聊天采用分页加载、每次渲染 100 条、低并发详情抓取和 429 退避。
-- 支持选择精简 JSON 文件夹导入，每份 JSON 创建一条独立新聊天。
-- 导入必须先试导一条；试导成功后才开放批量导入。
-- 历史上下文恢复后自动发送“重新整理一下内容排版并进行输出”，等完整回答结束后再处理下一份。
-- 支持停止任务、失败隔离和导入结果报告；整理或标题恢复失败会降级为警告，不会重复创建聊天。
+- Supports the ChatGPT personal workspace and multiple Team / Business workspaces.
+- Team workspaces are shown by their real names; the Workspace ID is only used in internal requests.
+- Loads regular, archived and project chats together.
+- Filter by title, project name, conversation ID, scope, archive status and date.
+- Export only some chats, or select all filtered results.
+- JSON, Markdown and Word formats, in any combination.
+- Optional download of user-uploaded files, visible images and GPT-generated files.
+- Produces attachment diagnostic reports in both JSON and Markdown.
+- Automatically strips search parameters, thinking metadata, hidden messages and private citation markers.
+- Keeps only user input and ChatGPT's final visible replies.
+- Large chat lists use paged loading, render 100 rows at a time, fetch details with low concurrency and back off on HTTP 429.
+- Import from a folder of compact JSON files; each JSON creates one separate new chat.
+- Import requires a test import of one chat first; batch import unlocks only after it passes.
+- After the history context is restored, it automatically sends "Please reformat the content above and output it again." and waits for the full reply before handling the next file.
+- Stop button, failure isolation and import result report. If reformatting or title restore fails, it is downgraded to a warning and the chat is not created twice.
 
-## 重要说明
+## Important notes
 
-### 导出是本地备份
+### Export is a local backup
 
-扩展读取当前浏览器已经登录的 ChatGPT 页面，通过 ChatGPT 网页正在使用的接口获取聊天内容。生成 JSON、Markdown、Word 和 ZIP 的过程都在浏览器本地完成。
+The extension reads the ChatGPT page you are already signed in to, and fetches chats through the same API the ChatGPT web app uses. JSON, Markdown, Word and ZIP files are all generated locally in the browser.
 
-### 导入是上下文恢复
+### Import is a context restore
 
-ChatGPT 没有公开接口允许第三方工具任意插入旧 Assistant 消息。因此本扩展不能把旧记录恢复成原来的逐条消息气泡。
+ChatGPT has no public API that lets third-party tools insert old assistant messages. So this extension cannot restore old records as the original individual message bubbles.
 
-导入时会把一份旧问答整理成紧凑历史上下文，发送到一条新聊天中。ChatGPT 回复“已恢复”并结束生成后，扩展会自动再发送“重新整理一下内容排版并进行输出”，等待整理后的完整回答，然后尝试把新聊天标题改回原标题。整理或标题处理失败不会否定已经完成的上下文恢复，报告会把该条记录为“成功但有警告”。恢复后的聊天可以继续提问，但以下信息无法原样还原：
+On import, one old Q&A is packed into compact history context and sent to a new chat. Once ChatGPT replies "Restored" and finishes generating, the extension automatically sends "Please reformat the content above and output it again.", waits for the full reformatted reply, and then tries to rename the new chat back to the original title. A failure in reformatting or renaming does not undo the context restore; the report marks that record as "success with warnings". You can keep asking questions in the restored chat, but the following cannot be restored as they were:
 
-- 原消息气泡和消息 ID；
-- 原始分支结构；
-- 精确消息时间线；
-- 当时使用的模型状态、工具状态和临时运行环境。
+- original message bubbles and message IDs;
+- original branch structure;
+- exact message timeline;
+- the model state, tool state and temporary runtime environment used at the time.
 
-本项目不是 OpenAI 官方迁移工具。
+This project is not an official OpenAI migration tool.
 
-## 浏览器要求
+## Browser requirements
 
-- Google Chrome 或 Microsoft Edge；
-- 支持 Manifest V3 的较新版本；
-- 已登录 `https://chatgpt.com/`；
-- 允许扩展访问 ChatGPT 页面。
+- Google Chrome or Microsoft Edge;
+- a recent version with Manifest V3 support;
+- signed in to `https://chatgpt.com/`;
+- the extension is allowed to access ChatGPT pages.
 
-Firefox、Safari 和移动端浏览器当前不在支持范围内。
+Firefox, Safari and mobile browsers are not supported at the moment.
 
-| 环境 | 状态 |
+| Environment | Status |
 | --- | --- |
-| Google Chrome 桌面版 | 支持 |
-| Microsoft Edge 桌面版 | 支持 |
-| ChatGPT 个人空间 | 支持 |
-| ChatGPT Team / Business 空间 | 支持，需当前账号有访问权限 |
-| Firefox / Safari | 未适配 |
-| 手机和平板浏览器 | 未适配 |
+| Google Chrome desktop | Supported |
+| Microsoft Edge desktop | Supported |
+| ChatGPT personal workspace | Supported |
+| ChatGPT Team / Business workspace | Supported, if the current account has access |
+| Firefox / Safari | Not adapted |
+| Phone and tablet browsers | Not adapted |
 
-## 安装
+## Installation
 
-### 使用 Release ZIP
+### From the release ZIP
 
-1. 从 [GitHub Releases](https://github.com/Huangjiaming95/ChatGPT-Space-Migrator/releases/latest) 下载 `ChatGPT-Space-Migrator-v0.3.5.zip`。
-2. 把 ZIP 解压到一个固定目录，不要直接选择 ZIP 文件。
-3. Chrome 打开 `chrome://extensions/`；Edge 打开 `edge://extensions/`。
-4. 开启“开发者模式”。
-5. 点击“加载已解压的扩展程序”。
-6. 选择解压后包含 `manifest.json` 的目录。
-7. 打开并登录 ChatGPT，然后刷新 ChatGPT 页面一次。
-8. 点击扩展图标，选择“打开迁移工具”。
+1. Download `ChatGPT-Space-Migrator-v0.3.5.zip` from [GitHub Releases](https://github.com/Huangjiaming95/ChatGPT-Space-Migrator/releases/latest).
+2. Unzip it into a folder that will stay put. Do not select the ZIP file itself.
+3. In Chrome open `chrome://extensions/`; in Edge open `edge://extensions/`.
+4. Turn on "Developer mode".
+5. Click "Load unpacked".
+6. Select the unzipped folder that contains `manifest.json`.
+7. Open ChatGPT, sign in, and refresh the ChatGPT page once.
+8. Click the extension icon and choose "Open migration tool".
 
-安装包的 SHA-256 请以对应 GitHub Release 页面显示的校验值为准；每次重新打包后校验值都会变化。
+Note: the release ZIP linked above is the original Chinese version. For this English version, install from source (below).
 
-### 从源码安装
+Use the SHA-256 shown on the matching GitHub Release page as the reference checksum; it changes every time the package is rebuilt.
 
-克隆或下载本仓库后，直接在扩展管理页加载仓库根目录。运行扩展不需要执行 `npm install`，`node_modules` 只用于开发测试。
+### From source
 
-升级旧版本时，请删除旧版或在扩展管理页重新加载新版目录，然后刷新所有已打开的 ChatGPT 页面。旧页面不会自动替换已经运行的扩展代码。
+Clone or download this repository, then load the repository root folder on the extensions page. Running the extension does not require `npm install`; `node_modules` is only used for development tests.
 
-## 导出聊天
+When upgrading from an older version, remove the old one or reload the new folder on the extensions page, then refresh every open ChatGPT page. Pages that are already open do not swap out extension code that is already running.
 
-1. 保持一个已经登录的 ChatGPT 标签页处于打开状态。
-2. 打开迁移工具，点击右上角“连接 ChatGPT”。
-3. 在“来源空间”中选择个人空间或团队空间名称。
-4. 点击“加载聊天”。此时只读取轻量摘要，不下载完整正文和附件。
-5. 使用搜索、范围、归档状态和日期条件缩小列表。
-6. 勾选需要导出的聊天，或点击“全选筛选结果”。
-7. 至少选择一种导出格式。
-8. 按需勾选附件类别；附件默认全部关闭。
-9. 点击“导出选中项”。
-10. 等待界面显示“已触发下载”，然后在浏览器下载记录中确认 ZIP 已保存。
+## Exporting chats
 
-v0.3.0 起，ZIP 在 ChatGPT 页面内生成并从同一页面触发下载，与本地 F12 脚本和参考导出器采用相同方式，避免跨页面 Blob URL 被浏览器阻止。工具页显示“已触发下载”后，请在 Chrome / Edge 下载记录中确认文件落盘。
+1. Keep a signed-in ChatGPT tab open.
+2. Open the migration tool and click "Connect ChatGPT" at the top right.
+3. Under "Source workspace", choose the personal workspace or a team workspace name.
+4. Click "Load chats". Only lightweight summaries are read at this point; full text and attachments are not downloaded.
+5. Narrow the list with search, scope, archive status and date.
+6. Tick the chats to export, or click "Select all filtered".
+7. Choose at least one export format.
+8. Tick attachment types if needed; all attachment types are off by default.
+9. Click "Export selected".
+10. Wait until the tool says the download has started, then confirm the ZIP was saved in the browser's downloads.
 
-## 筛选规则
+Since v0.3.0 the ZIP is generated inside the ChatGPT page and downloaded from that same page, the same way local DevTools scripts and the reference exporter do it, so the browser does not block a cross-page Blob URL. Once the tool says the download has started, check Chrome / Edge downloads to confirm the file was saved.
 
-| 条件 | 说明 |
+## Filter rules
+
+| Filter | Description |
 | --- | --- |
-| 搜索 | 匹配聊天标题、项目名称或 Conversation ID |
-| 范围 | 全部、项目外、项目内 |
-| 状态 | 全部、未归档、已归档 |
-| 时间字段 | 按创建时间或更新时间判断 |
-| 日期 | 支持开始日期和结束日期，可单独填写 |
+| Search | Matches chat title, project name or conversation ID |
+| Scope | All, outside projects, in projects |
+| Status | All, not archived, archived |
+| Date field | Use created time or updated time |
+| Dates | Start date and end date; either can be used alone |
 
-界面每次只渲染 100 条结果。“全选筛选结果”会选择全部符合条件的聊天，不局限于当前已经显示的 100 条。
+The list renders 100 results at a time. "Select all filtered" selects every chat that matches, not just the 100 currently shown.
 
-## 导出格式
+## Export formats
 
-| 格式 | 用途 | 内容 |
+| Format | Use | Contents |
 | --- | --- | --- |
-| JSON | 后续导入、结构化备份 | 标题、来源 ID、时间、空间、项目、精简消息和附件索引 |
-| Markdown | 阅读、知识库、版本管理 | 标题、角色、时间、正文和附件链接 |
-| Word | 阅读、归档、打印 | 标题、用户问题、ChatGPT 回答、时间和附件清单 |
+| JSON | Later import, structured backup | Title, source ID, times, workspace, project, compact messages and attachment index |
+| Markdown | Reading, knowledge base, version control | Title, roles, times, text and attachment links |
+| Word | Reading, archiving, printing | Title, user questions, ChatGPT replies, times and attachment list |
 
-三种格式来自同一个标准化消息模型，因此引用清理、垃圾消息过滤和角色顺序保持一致。
+All three formats come from the same normalized message model, so citation cleanup, junk-message filtering and role order are consistent.
 
-### 精简 JSON 示例
+### Compact JSON example
 
 ```json
 {
@@ -159,7 +163,7 @@ v0.3.0 起，ZIP 在 ChatGPT 页面内生成并从同一页面触发下载，与
   "version": 1,
   "source": "chatgpt-space-migrator",
   "sourceConversationId": "conversation-id",
-  "title": "示例聊天",
+  "title": "Example chat",
   "scope": "workspace",
   "workspaceId": "internal-workspace-id",
   "archived": false,
@@ -168,108 +172,108 @@ v0.3.0 起，ZIP 在 ChatGPT 页面内生成并从同一页面触发下载，与
   "messages": [
     {
       "role": "user",
-      "content": "用户的问题"
+      "content": "The user's question"
     },
     {
       "role": "assistant",
-      "content": "ChatGPT 的最终可见回答"
+      "content": "ChatGPT's final visible reply"
     }
   ],
   "attachments": []
 }
 ```
 
-导入器只接受 `format` 为 `chatgpt-team-conversation-v1` 的精简 JSON。导出报告、附件报告和其他 JSON 会被忽略并记录原因。
+The importer only accepts compact JSON whose `format` is `chatgpt-team-conversation-v1`. Export reports, attachment reports and other JSON files are skipped and the reason is logged.
 
-## ZIP 目录结构
+## ZIP layout
 
 ```text
 chatgpt_team_selected_2026-09-07.zip
-├─ 聊天/
-│  └─ 2026-09-07_普通聊天标题/
-│     ├─ 2026-09-07_普通聊天标题.json
-│     ├─ 2026-09-07_普通聊天标题.md
-│     ├─ 2026-09-07_普通聊天标题.docx
-│     └─ 附件/
-│        └─ 资料.pdf
-├─ 项目/
-│  └─ 项目名称/
-│     └─ 2026-09-07_项目聊天标题/
-├─ 附件诊断报告.json
-├─ 附件诊断报告.md
-└─ 导出结果.json
+├─ Chats/
+│  └─ 2026-09-07_Regular chat title/
+│     ├─ 2026-09-07_Regular chat title.json
+│     ├─ 2026-09-07_Regular chat title.md
+│     ├─ 2026-09-07_Regular chat title.docx
+│     └─ Attachments/
+│        └─ notes.pdf
+├─ Projects/
+│  └─ Project name/
+│     └─ 2026-09-07_Project chat title/
+├─ attachment-report.json
+├─ attachment-report.md
+└─ export-result.json
 ```
 
-只有启用至少一种附件类别时，才会生成附件诊断报告。
+The attachment diagnostic reports are only created when at least one attachment type is enabled.
 
-## 内容清理规则
+## Content cleanup rules
 
-扩展沿当前可见分支读取消息，只保留 `user` 和 `assistant` 两种角色，并过滤：
+The extension reads messages along the currently visible branch, keeps only the `user` and `assistant` roles, and filters out:
 
-- 系统消息和工具消息；
-- `thoughts`、analysis 和 reasoning recap；
-- 页面标记为不可见的消息；
-- 搜索参数与内部调用文本；
-- `source_analysis_msg_id` 等分析元数据；
-- “思考了几秒”等状态文本；
-- ChatGPT 私有引用标记。
+- system and tool messages;
+- `thoughts`, analysis and reasoning recaps;
+- messages the page marks as hidden;
+- search parameters and internal call text;
+- analysis metadata such as `source_analysis_msg_id`;
+- status text such as "Thought for a few seconds";
+- ChatGPT's private citation markers.
 
-结构化网页引用会尽量转换为普通 Markdown 链接。附件和正文使用同一个当前分支，避免把已经放弃的旁支内容混入导出包。
+Structured web citations are converted to plain Markdown links where possible. Attachments and text use the same current branch, so abandoned side branches don't leak into the export.
 
-## 附件
+## Attachments
 
-附件类别默认关闭，以减少请求数量和导出时间。
+Attachment types are off by default to cut down on requests and export time.
 
-| 类别 | 常见来源 |
+| Type | Usual source |
 | --- | --- |
-| 用户上传附件 | 用户消息的附件元数据 |
-| 可见图片 | 消息中的图片资源指针、生成图片资源 |
-| GPT 生成文件 | ChatGPT 沙盒或代码解释器生成的下载链接 |
+| User-uploaded files | Attachment metadata on user messages |
+| Visible images | Image asset pointers in messages, generated images |
+| GPT-generated files | Download links from the ChatGPT sandbox or code interpreter |
 
-附件逐个下载。单个附件失败不会中断聊天正文导出，失败原因会写入诊断报告，包括 Conversation ID、Message ID、文件名、类别、HTTP 状态和错误代码。
+Attachments are downloaded one at a time. A failed attachment does not stop the chat text from exporting; the reason goes into the diagnostic report, including conversation ID, message ID, file name, type, HTTP status and error code.
 
-跨域附件只允许 HTTPS 的 ChatGPT、OpenAI 和 `oaiusercontent.com` 域名。Access Token 不会发送到跨域附件地址。
+Cross-origin attachments are only allowed from HTTPS ChatGPT, OpenAI and `oaiusercontent.com` domains. The access token is never sent to cross-origin attachment URLs.
 
-## 导入聊天
+## Importing chats
 
-1. 先在 ChatGPT 中切换到目标个人空间或 Team / Business 空间。
-2. 回到迁移工具，重新点击“连接 ChatGPT”。
-3. 打开“导入聊天”，确认“目标空间”已自动选中当前 ChatGPT 空间。
-4. 选择本扩展导出的 JSON 所在文件夹。可以选择整个解压后的导出目录。
-5. 检查有效聊天数、问答消息数、正文字符数和忽略文件数。
-6. 点击“试导第一条”。
-7. 确认新聊天收到“已恢复”，并自动出现第二条用户消息“重新整理一下内容排版并进行输出”。
-8. 等待整理后的完整回答结束。扩展此时才会恢复原标题并把该条标记为完成。
-9. 试导成功后，点击“继续批量导入”。
-10. 任务结束后下载导入报告。
+1. In ChatGPT, switch to the target personal or Team / Business workspace first.
+2. Go back to the migration tool and click "Connect ChatGPT" again.
+3. Open "Import chats" and check that "Target workspace" has automatically picked the current ChatGPT workspace.
+4. Choose the folder with the JSON files exported by this extension. You can pick the whole unzipped export folder.
+5. Check the number of valid chats, messages, text characters and ignored files.
+6. Click "Test-import first chat".
+7. Check that the new chat received "Restored" and that a second user message, "Please reformat the content above and output it again.", was sent automatically.
+8. Wait for the full reformatted reply to finish. Only then does the extension restore the original title and mark the record as done.
+9. Once the test import passes, click "Continue batch import".
+10. When the task ends, download the import report.
 
-每份 JSON 会建立一条独立新聊天。试导过的第一份文件会自动从后续批量队列中排除，避免重复创建。
+Each JSON file creates its own new chat. The first, test-imported file is automatically removed from the batch queue so it isn't created twice.
 
-导入会真实创建聊天。每份记录包含历史恢复和内容整理两次模型消息，耗时与模型用量通常约为旧版流程的两倍。建议先用少量、不重要的记录验证目标空间和效果。
+Import really creates chats. Each record uses two model messages (history restore and reformatting), so time and model usage are usually about twice the old flow. Try a few unimportant records first to check the target workspace and the result.
 
-## 性能与失败处理
+## Performance and failure handling
 
-- 列表接口按页读取，只保存摘要。
-- 只有选中的聊天才读取完整正文。
-- 不导出附件时使用两个详情 worker。
-- 启用附件时改为单 worker，确保附件串行下载。
-- HTTP 429 和服务端 5xx 使用退避重试。
-- 项目游标去重，避免异常接口返回重复游标时无限翻页。
-- 单条聊天或附件失败会进入报告，其余条目继续处理。
-- 点击停止后，不再开始新的聊天任务；已经完成的结果仍会打包。
+- The list API is read page by page, keeping only summaries.
+- Full text is read only for selected chats.
+- Without attachments, two detail workers are used.
+- With attachments, a single worker is used so attachments download one after another.
+- HTTP 429 and server 5xx errors are retried with backoff.
+- Project cursors are de-duplicated, so a misbehaving API returning repeated cursors can't cause endless paging.
+- A failed chat or attachment goes into the report; the rest keep going.
+- After you click Stop, no new chat tasks start; results already finished are still packed.
 
-ZIP 和 Word 组件只在开始导出时注入 ChatGPT 页面，平时不会随网页启动加载。
+The ZIP and Word libraries are injected into the ChatGPT page only when an export starts; they are not loaded with the page normally.
 
-## 权限与隐私
+## Permissions and privacy
 
-### 扩展权限
+### Extension permissions
 
-| 权限 | 用途 |
+| Permission | Purpose |
 | --- | --- |
-| `tabs` | 查找用户已经打开的 ChatGPT 标签页；导入每份记录前打开新聊天页 |
-| `scripting` | 开始导出时按需加载扩展自带的 ZIP 和 Word 组件 |
+| `tabs` | Find ChatGPT tabs you already have open; open a new chat page before importing each record |
+| `scripting` | Load the bundled ZIP and Word libraries on demand when an export starts |
 
-主机权限仅包含：
+Host permissions are limited to:
 
 ```text
 https://chatgpt.com/*
@@ -277,91 +281,91 @@ https://*.chatgpt.com/*
 https://chat.openai.com/*
 ```
 
-### 数据边界
+### Data boundaries
 
-- 不提供遥测；
-- 不接入第三方分析服务；
-- 不把聊天内容发送到项目作者服务器；
-- 不使用运行时 CDN；
-- Access Token 只保存在 ChatGPT 页面内存，不写入扩展存储或本地文件；
-- Token 不通过扩展消息返回到工具页；
-- 输出文件只保存到浏览器下载目录。
+- No telemetry;
+- no third-party analytics;
+- chat content is never sent to the author's servers;
+- no runtime CDN;
+- the access token is kept only in the ChatGPT page's memory, never written to extension storage or local files;
+- the token is never passed back to the tool page through extension messages;
+- output files are only saved to the browser's download folder.
 
-## 常见问题
+## FAQ
 
-### 下拉框只显示“未命名空间”
+### The dropdown only shows "Untitled workspace"
 
-先刷新 ChatGPT 页面，再重新连接。扩展会依次从登录会话、页面账号状态和 ChatGPT 账号接口读取名称。如果 ChatGPT 没有返回名称，扩展不会用 Workspace ID 冒充名称，而是显示“未命名空间 N”。
+Refresh the ChatGPT page first, then reconnect. The extension reads names from the sign-in session, the page's account state and ChatGPT's account API, in that order. If ChatGPT returns no name, the extension does not pass off the Workspace ID as a name; it shows "Untitled workspace N" instead.
 
-### 点击“连接 ChatGPT”没有成功
+### "Connect ChatGPT" doesn't work
 
-确认：
+Check that:
 
-1. 已经打开并登录 `chatgpt.com`；
-2. 安装或更新扩展后刷新过 ChatGPT 页面；
-3. 当前不是登录验证、验证码或网络错误页面；
-4. 没有使用无痕窗口，或者已允许扩展在无痕窗口运行。
+1. `chatgpt.com` is open and you are signed in;
+2. you refreshed the ChatGPT page after installing or updating the extension;
+3. the page is not a sign-in check, CAPTCHA or network error page;
+4. you are not in an Incognito / InPrivate window, or you have allowed the extension to run there.
 
-### 点击导出后找不到 ZIP
+### I can't find the ZIP after exporting
 
-v0.3.0 已改为由 ChatGPT 页面同源触发下载。请打开 `chrome://downloads/` 或 `edge://downloads/` 检查：
+Since v0.3.0 the download is started from the ChatGPT page itself (same origin). Open `chrome://downloads/` or `edge://downloads/` and check whether:
 
-- 下载是否被浏览器策略阻止；
-- 默认下载目录是否仍然存在；
-- 磁盘空间是否充足；
-- ChatGPT 网站的自动下载是否被浏览器策略阻止；
-- 安全软件是否隔离了 ZIP。
+- a browser policy blocked the download;
+- the default download folder still exists;
+- there is enough disk space;
+- automatic downloads from the ChatGPT site are blocked by browser policy;
+- security software quarantined the ZIP.
 
-如果工具页显示“已触发下载”但下载记录中没有文件，请刷新 ChatGPT 页面、重新连接后再试，并把错误文本、浏览器版本和导出选项附到 Issue。
+If the tool says the download started but nothing appears in downloads, refresh the ChatGPT page, reconnect and try again. When opening an issue, include the error text, browser version and export options.
 
-### 聊天列表不完整
+### The chat list is incomplete
 
-项目聊天、归档聊天和普通聊天来自不同接口，加载时间可能不同。等待“列表加载完成”后再筛选。大量聊天遇到 429 时会自动退避；仍失败时等待几分钟后重试。
+Project, archived and regular chats come from different APIs and may load at different speeds. Wait until the list has finished loading before filtering. With many chats, HTTP 429 errors trigger automatic backoff; if it still fails, wait a few minutes and try again.
 
-### Word 没有生成
+### No Word file was created
 
-确认已经勾选 Word。Word 组件在导出开始时才加载；如果浏览器或安全策略阻止脚本注入，工具页会显示“Word 生成组件未加载”或相关权限错误。
+Make sure Word is ticked. The Word library loads only when the export starts; if the browser or a security policy blocks script injection, the tool shows "Word export library not loaded" or a related permission error.
 
-### 附件缺失
+### Attachments are missing
 
-旧附件的临时地址可能过期，部分生成文件也可能已被服务器清理。正文仍会导出，具体失败原因请查看 `附件诊断报告.json` 或 `附件诊断报告.md`。
+Temporary URLs for old attachments can expire, and some generated files may have been cleaned up on the server. The chat text is still exported; see `attachment-report.json` or `attachment-report.md` for the exact failure reasons.
 
-### 导入后为什么只有一条上下文消息
+### Why is there only one context message after import?
 
-这是设计边界，不是丢失数据。扩展把完整旧问答作为历史上下文发送，无法调用公开接口写入旧 Assistant 气泡。所有旧问答仍保存在发送的上下文和本地 JSON 中。
+This is a design limit, not lost data. The extension sends the full old Q&A as history context and cannot write old assistant bubbles through a public API. All old Q&A is still in the sent context and in the local JSON.
 
-### 团队空间导入提示空间不匹配
+### Team workspace import says the workspace doesn't match
 
-先在 ChatGPT 页面手动切换到目标团队空间，再回工具页点击“连接 ChatGPT”。为了避免把公司记录写进错误空间，扩展不会自动绕过这项检查。
+Switch to the target team workspace manually in the ChatGPT page, then click "Connect ChatGPT" again in the tool. To avoid writing company records into the wrong workspace, the extension does not skip this check.
 
-### 内容已恢复，但提示标题需要手动重命名
+### Content was restored, but it says to rename the title manually
 
-扩展会先调用 ChatGPT 当前网页的标题接口；接口拒绝后，再尝试通过侧栏的内联编辑恢复原标题。两种方式都失败时，聊天内容和整理结果仍然保留，也不会重复导入。请按报告中的原标题在 ChatGPT 侧栏手动重命名。HTTP 状态等技术详情只写入导入报告，不在进度日志中打扰正常使用。
+The extension first calls the title API used by the current ChatGPT web app; if that is rejected, it tries inline editing in the sidebar. If both fail, the chat content and reformatted reply are kept and the chat won't be imported again. Rename it manually in the ChatGPT sidebar using the original title from the report. Technical details such as HTTP status go only into the import report, so they don't clutter the progress log.
 
-## 技术架构
+## Architecture
 
 ```text
 Popup
-  └─ 打开独立工具页
-       ├─ 会话摘要、筛选、任务状态
-       ├─ 会话选择与任务状态
+  └─ Opens the standalone tool page
+       ├─ Chat summaries, filters, task state
+       ├─ Chat selection and task state
        └─ Chrome Port RPC
             ↓
-隔离世界 Content Script
+Isolated-world content script
             ↓ window.postMessage
-ChatGPT 页面主世界 Runtime
-       ├─ 当前登录态与空间目录
-       ├─ ChatGPT 网页接口
-       ├─ 消息净化与附件下载
+ChatGPT page main-world runtime
+       ├─ Current sign-in state and workspace directory
+       ├─ ChatGPT web API
+       ├─ Message cleanup and attachment download
        ├─ JSON / Markdown / Word
-       └─ JSZip 生成 ZIP 并同源触发下载
+       └─ JSZip builds the ZIP and starts a same-origin download
 ```
 
-Token、ZIP 和二进制附件不会通过扩展消息链传回工具页。页面 Runtime 在 ChatGPT 页面内生成 ZIP，并使用同源 Blob URL 触发一次下载，随后延时释放 URL。
+The token, the ZIP and binary attachments are never passed back to the tool page through the extension message chain. The page runtime builds the ZIP inside the ChatGPT page, starts one download with a same-origin Blob URL, and releases the URL after a delay.
 
-## 使用的网页接口
+## Web API endpoints used
 
-以下接口由 ChatGPT 网页使用，并非稳定的公开 API：
+These endpoints are used by the ChatGPT web app and are not a stable public API:
 
 ```text
 GET /api/auth/session?unstable_client=true
@@ -377,27 +381,27 @@ GET /backend-api/conversation/{conversationId}/interpreter/download
 PATCH /backend-api/conversation/{conversationId}
 ```
 
-ChatGPT 更新网页、接口或 DOM 后，扩展可能需要同步升级。请不要把它用于唯一备份；重要数据应保留多个副本。
+When ChatGPT changes its web app, API or DOM, the extension may need an update. Don't rely on it as your only backup; keep several copies of important data.
 
-## 项目结构
+## Project structure
 
 ```text
 ├─ manifest.json
-├─ popup/                 # 扩展弹窗
-├─ tool/                  # 导出与导入工具页
-├─ content/               # 隔离世界消息桥
-├─ page/                  # ChatGPT 页面 Runtime
-├─ shared/                # 消息净化和共享模型
-├─ vendor/                # JSZip、docx 及许可证
-├─ tests/                 # Node 自动测试与夹具
-├─ scripts/               # 项目静态检查
-├─ docs/                  # 设计、版本和接口文档
-└─ release/               # 本地构建的发布包
+├─ popup/                 # Extension popup
+├─ tool/                  # Export and import tool page
+├─ content/               # Isolated-world message bridge
+├─ page/                  # ChatGPT page runtime
+├─ shared/                # Message cleanup and shared model
+├─ vendor/                # JSZip, docx and their licenses
+├─ tests/                 # Node tests and fixtures
+├─ scripts/               # Static project checks
+├─ docs/                  # Design, version and API docs
+└─ release/               # Locally built release packages
 ```
 
-## 本地开发与验证
+## Local development and testing
 
-建议使用 Node.js 20 或更高版本。
+Node.js 20 or newer is recommended.
 
 ```powershell
 npm install
@@ -405,102 +409,102 @@ npm test
 npm run check
 ```
 
-项目验证覆盖：
+The tests cover:
 
-- 当前会话分支提取；
-- 隐藏消息和垃圾内容过滤；
-- 引用清理；
-- 精简 JSON 预检与恢复提示词；
-- 聊天筛选；
-- Markdown 生成；
-- 附件地址白名单；
-- 团队空间名称提取与去重；
-- 浏览器版 DOCX 实际打包和解包检查；
-- Manifest、权限、主机范围、UTF-8、依赖和 Token 边界。
+- current conversation branch extraction;
+- hidden message and junk content filtering;
+- citation cleanup;
+- compact JSON check and restore prompt;
+- chat filtering;
+- Markdown generation;
+- attachment URL allowlist;
+- team workspace name extraction and de-duplication;
+- real packing and unpacking of the browser DOCX build;
+- manifest, permissions, host scope, UTF-8, dependencies and token boundaries.
 
-发布前还应在隔离浏览器完成一条聊天的 JSON 导出，并检查浏览器下载状态和 ZIP 内容。
+Before a release, also export one chat as JSON in an isolated browser profile and check the browser download state and the ZIP contents.
 
-## 版本记录
+## Changelog
 
 ### v0.3.4
 
-- 每份聊天收到“已恢复”后，自动发送“重新整理一下内容排版并进行输出”。
-- 等待第二次 Assistant 回答新增、停止生成且文本稳定后，才继续下一份 JSON。
-- 标题接口 HTTP 400 后改用 ChatGPT 侧栏内联重命名兜底；仍失败时给出手动改名提示。
-- 导入报告增加上下文恢复、重新整理、标题恢复、标题方式和技术警告详情。
+- After each chat receives "Restored", automatically sends the reformat request.
+- Moves on to the next JSON only after the second assistant reply has appeared, stopped generating and its text is stable.
+- After an HTTP 400 from the title API, falls back to inline rename in the ChatGPT sidebar; if that still fails, shows a manual rename hint.
+- Import report gains context restore, reformatting, title restore, title method and technical warning details.
 
 ### v0.3.5
 
-- 导出按钮在加载、导出、打包、成功、失败和停止阶段显示对应文案与状态动画。
-- 导入按钮在预检、试导、批量导入和停止阶段即时反馈，完成后显示剩余数量或报告数量。
-- 任务区增加等待、处理中、完成、提醒、失败和停止状态，进度条同步更新可读说明。
-- 主操作增加重复点击保护、稳定按钮宽度、成功/失败图标和 `aria-busy` / `aria-live` 无障碍状态。
-- 增加 UI 交互状态合约测试，保留减少动效模式支持。
+- Export button shows matching text and state animation while loading, exporting, packing, and on success, failure and stop.
+- Import buttons give immediate feedback during check, test import, batch import and stop, and show the remaining count or report count when done.
+- Task area gains idle, working, done, warning, failed and stopped states; the progress bar updates its readable description in sync.
+- Main actions get double-click protection, stable button width, success/failure icons and `aria-busy` / `aria-live` accessibility state.
+- Adds UI interaction state contract tests; reduced-motion support is kept.
 
 ### v0.3.3
 
-- 修复聊天正文已经恢复成功、仅标题接口返回 HTTP 400 时仍显示“试导未通过”的误报。
-- 标题恢复改为可降级后处理：正文导入成功后记录警告、保留 Conversation ID，并排除重复导入。
-- 兼容新版账号目录的 `items[].id/name`，团队空间下拉框显示真实名称。
-- 增加标题请求短延迟与有限重试，并保留标题恢复成功的原有路径。
+- Fixes a false "test import failed" when the chat content was restored and only the title API returned HTTP 400.
+- Title restore becomes a downgradable post-step: after a successful content import it logs a warning, keeps the conversation ID and prevents re-import.
+- Supports `items[].id/name` from the new account directory, so the team workspace dropdown shows real names.
+- Adds a short delay and limited retries for the title request, keeping the original path when title restore succeeds.
 
 ### v0.3.2
 
-- 修复连接团队空间后，导入目标错误默认显示为“个人空间”的问题。
-- 导入任务开始时固定目标空间，ChatGPT 页面刷新和扩展重连不会再把目标重置为个人空间。
-- 重连完成后恢复正确的空间选择与连接状态，避免试导阶段误报空间不一致。
+- Fixes the import target wrongly defaulting to "Personal workspace" after connecting to a team workspace.
+- The target workspace is pinned when an import task starts; refreshing the ChatGPT page or reconnecting no longer resets it to the personal workspace.
+- Restores the correct workspace selection and connection state after reconnecting, avoiding false workspace-mismatch errors during the test import.
 
 ### v0.3.1
 
-- 修复新版聊天列表返回 ISO 时间字符串时，导出报错 `Invalid time value` 的问题。
-- 同时兼容秒时间戳、毫秒时间戳、数字字符串、ISO 时间字符串和新版时间字段名。
-- 无效或超出范围的时间会安全回退，不再中断整批导出。
+- Fixes the `Invalid time value` export error when the new chat list returns ISO time strings.
+- Accepts second timestamps, millisecond timestamps, numeric strings, ISO time strings and the new time field names.
+- Invalid or out-of-range times fall back safely instead of stopping the whole export.
 
 ### v0.3.0
 
-- 修复旧聊天详情接口失效后整批导出为空的问题，增加新版分页详情接口回退。
-- 兼容新版详情接口的 `messages` 数组和多种消息结构。
-- ZIP 改为在 ChatGPT 页面内同源触发下载，解决跨扩展页面 Blob URL 无法保存的问题。
-- Access Token 增加页面状态与两个 Session 接口回退。
-- 项目或归档接口失败时保留已经加载的普通聊天，并显示部分失败提示。
-- 移除不再需要的 `downloads` 权限。
+- Fixes empty exports after the old chat detail API stopped working, by adding a fallback to the new paged detail API.
+- Supports the new detail API's `messages` array and several message shapes.
+- The ZIP download now starts inside the ChatGPT page (same origin), fixing Blob URLs from the extension page that could not be saved.
+- Access token gains page-state and two session-API fallbacks.
+- If the project or archive API fails, already loaded regular chats are kept and a partial-failure notice is shown.
+- Removes the no-longer-needed `downloads` permission.
 
 ### v0.2.0
 
-- 团队空间下拉框改为显示真实名称，不再显示截断 Workspace ID。
-- 导出 ZIP 改由浏览器下载管理器保存并等待完成。
-- 下载失败或中断时显示明确错误，不再误报成功。
-- 增加账号对象误识别测试和完整浏览器下载验证。
-- 重写 GitHub 项目说明。
+- The team workspace dropdown shows real names instead of truncated Workspace IDs.
+- The export ZIP is saved by the browser download manager, which the tool waits on.
+- A failed or interrupted download shows a clear error instead of a false success.
+- Adds tests for misidentified account objects and a full browser download check.
+- Rewrites the GitHub project description.
 
 ### v0.1.0
 
-- 完成个人与团队空间聊天列表、筛选和选择导出。
-- 支持 JSON、Markdown、Word、附件诊断和上下文恢复导入。
+- Personal and team workspace chat lists, filters and selective export.
+- JSON, Markdown, Word, attachment diagnostics and context-restore import.
 
-## 参考项目与第三方许可
+## Reference projects and third-party licenses
 
-- [huhusmang/ChatGPT-Exporter](https://github.com/huhusmang/ChatGPT-Exporter)：参考 Manifest V3、空间列表、会话选择、附件发现和诊断思路。本项目核对时未在其仓库根目录发现标准许可证，因此没有复制其源码。
-- [buraste/chatgpt-migration](https://github.com/buraste/chatgpt-migration)：MIT；参考每条聊天独立 JSON、时间排序和文件名净化思路。
-- [JSZip 3.10.1](https://stuk.github.io/jszip/)：MIT 或 GPL-3.0-or-later，本项目按 MIT 条款使用。
-- [docx 9.7.1](https://docx.js.org/)：MIT。
+- [huhusmang/ChatGPT-Exporter](https://github.com/huhusmang/ChatGPT-Exporter): referenced for Manifest V3, workspace list, chat selection, attachment discovery and diagnostics ideas. When checked, no standard license was found in its repository root, so none of its source code was copied.
+- [buraste/chatgpt-migration](https://github.com/buraste/chatgpt-migration): MIT; referenced for one JSON per chat, time ordering and file-name sanitizing ideas.
+- [JSZip 3.10.1](https://stuk.github.io/jszip/): MIT or GPL-3.0-or-later; used here under the MIT terms.
+- [docx 9.7.1](https://docx.js.org/): MIT.
 
-第三方许可证副本位于 `vendor/`。
+Copies of the third-party licenses are in `vendor/`.
 
-## 许可证
+## License
 
-本项目目前没有附加开源许可证。仓库公开仅表示源码可查看，不代表自动授权复制、修改、分发或商用。第三方组件继续遵循各自许可证，许可证副本见 `vendor/`。
+This project currently has no open-source license. A public repository only means the source can be viewed; it does not grant permission to copy, modify, distribute or use it commercially. Third-party components remain under their own licenses; copies are in `vendor/`.
 
-## 反馈问题
+## Reporting issues
 
-提交 Issue 时建议包含：
+When opening an issue, please include:
 
-- Chrome / Edge 版本；
-- 扩展版本；
-- 个人空间或 Team / Business 空间；
-- 是否包含归档、项目或附件；
-- 选择的导出格式；
-- 工具页显示的错误文本；
-- `导出结果.json` 或诊断报告中的错误代码。
+- Chrome / Edge version;
+- extension version;
+- personal or Team / Business workspace;
+- whether archived chats, projects or attachments were included;
+- the export formats chosen;
+- the error text shown in the tool;
+- the error code from `export-result.json` or the diagnostic report.
 
-请先删除报告中的公司名称、Conversation ID、Workspace ID、文件名和其他敏感信息，再上传到公开 Issue。
+Remove company names, conversation IDs, Workspace IDs, file names and other sensitive information from reports before uploading them to a public issue.

@@ -1,55 +1,55 @@
-# v1 发布前审查
+# v1 pre-release review
 
-> 日期：2026-09-07  
-> 范围：扩展全部一方源码  
-> 模式：架构与实现双视角审查
+> Date: 2026-09-07  
+> Scope: all first-party extension source  
+> Mode: review from both architecture and implementation angles
 
-## 结论
+## Conclusion
 
-未发现尚未解决的 P0/P1 问题。当前版本可以作为本地试用候选版交付，但 ChatGPT 登录态下的真实导出、附件下载和聊天创建仍需账户端到端试跑。
+No unresolved P0/P1 issues found. This version can be delivered as a local trial candidate, but real export, attachment download and chat creation while signed in to ChatGPT still need an end-to-end run on an account.
 
-## 已修复发现
+## Fixed findings
 
-| 级别 | 发现 | 修复 |
+| Level | Finding | Fix |
 | --- | --- | --- |
-| P1 | ZIP/Word 组件随每个 ChatGPT 页面启动加载 | 改为开始导出时通过 `scripting` 按需注入 |
-| P1 | 附件下载仅检查元数据中的 URL，没有约束最终响应 | 增加最终 URL 白名单并禁止自动重定向 |
-| P1 | 两路详情 worker 可能并发下载附件 | 启用附件时降为单 worker，纯正文仍保持两路并发 |
-| P2 | 附件扫描可能包含被放弃的会话旁支 | 与正文统一使用当前可见分支 |
-| P2 | 项目游标异常重复时可能无限翻页 | 对项目列表和项目会话游标增加去重终止 |
-| P2 | 批量导入在页面导航阶段点击停止仍可能继续发送当前项 | 重连完成后再次检查停止状态 |
+| P1 | ZIP/Word libraries loaded with every ChatGPT page | Injected on demand via `scripting` when an export starts |
+| P1 | Attachment download only checked the URL in metadata, not the final response | Added a final-URL allowlist and disabled automatic redirects |
+| P1 | Two detail workers could download attachments in parallel | Drop to a single worker when attachments are enabled; text-only keeps two |
+| P2 | Attachment scan could include abandoned conversation branches | Uses the same current visible branch as the text |
+| P2 | Repeated project cursors could cause endless paging | De-duplicate cursors for the project list and project chats, and stop |
+| P2 | Clicking stop during page navigation in batch import could still send the current item | Check the stop state again after reconnecting |
 
-## 风险评分
+## Risk score
 
-| 维度 | 分数 | 原因 |
+| Dimension | Score | Reason |
 | --- | --- | --- |
-| 影响面 | 2/2 | 扩展、ChatGPT 页面和内部接口跨边界协作 |
-| 复杂度 | 2/2 | 分页、并发、附件、压缩和导入状态机 |
-| 边界风险 | 2/2 | 依赖未公开网页接口和 DOM |
-| 数据一致性 | 1/2 | 导入会创建新聊天并恢复标题，但有试导门禁和失败隔离 |
-| 验证 | 1/2 | 自动测试与隔离浏览器通过，未在真实登录账户执行写入 |
-| 高风险附加 | +0 | 不处理支付、系统权限或第三方服务器数据 |
-| **总分** | **8/10** | **高风险来自外部接口稳定性与未登录实测** |
+| Blast radius | 2/2 | Cross-boundary work between the extension, the ChatGPT page and internal APIs |
+| Complexity | 2/2 | Paging, concurrency, attachments, compression and the import state machine |
+| Boundary risk | 2/2 | Depends on non-public web APIs and DOM |
+| Data consistency | 1/2 | Import creates new chats and restores titles, but has a test-import gate and failure isolation |
+| Verification | 1/2 | Automated tests and isolated browser pass; no writes run on a real signed-in account |
+| High-risk extras | +0 | No payments, system permissions or third-party server data |
+| **Total** | **8/10** | **High risk comes from external API stability and no signed-in real-world test** |
 
-## 验证
+## Verification
 
-已验证：
+Verified:
 
-- 9 项核心与 DOCX 自动测试。
-- Manifest V3、权限、主机范围、UTF-8、依赖和令牌边界。
-- 9 个一方 JavaScript 文件语法。
-- JSON 文件夹预检和未登录门禁。
-- 导出未选格式、未选聊天的 Runtime 门禁。
-- ZIP/Word 组件启动时不加载、导出时可按需注入。
-- 桌面与 680px 窄屏布局，工具页控制台 0 error、0 warning。
+- 9 core and DOCX automated tests.
+- Manifest V3, permissions, host scope, UTF-8, dependencies and token boundaries.
+- Syntax of 9 first-party JavaScript files.
+- JSON folder check and not-signed-in gate.
+- Runtime gates for exporting with no format or no chat selected.
+- ZIP/Word libraries not loaded at startup and injectable on demand during export.
+- Desktop and 680px narrow layouts; tool page console 0 errors, 0 warnings.
 
-尚未验证：
+Not yet verified:
 
-- 真实个人空间与 Team/Business 登录态下的完整分页结果。
-- 有效/过期附件的真实下载与诊断覆盖。
-- 对用户真实账户执行试导和批量导入。
-- ChatGPT 后续更新后的接口和 DOM 兼容性。
+- Full paged results on a real signed-in personal and Team/Business workspace.
+- Real download and diagnostic coverage of valid/expired attachments.
+- Test import and batch import on a real user account.
+- API and DOM compatibility after future ChatGPT updates.
 
-## 建议
+## Recommendation
 
-先在不重要的个人空间选择 1 条短聊天，分别验证三种格式和一项附件；再试导 1 份 JSON。通过后再进入 Team/Business 空间做小批量试运行。
+First pick one short chat in an unimportant personal workspace and check all three formats plus one attachment; then test-import one JSON. Once that passes, do a small trial run in a Team/Business workspace.

@@ -1,34 +1,34 @@
-# v0.3.4：自动整理与标题界面兜底
+# v0.3.4: Auto-reformat and title UI fallback
 
-## 状态
+## Status
 
-已完成，可发布。
+Done; ready to release.
 
-## 需求
+## Requirements
 
-- 每份历史上下文收到“已恢复”后，自动发送“重新整理一下内容排版并进行输出”。
-- 必须等第二次 ChatGPT 回答完整生成，才能处理下一份 JSON。
-- 优化标题恢复 HTTP 400，不让技术错误遮住已经完成的正文恢复。
+- After each history context receives "Restored", automatically send "Please reformat the content above and output it again."
+- The next JSON may only be handled after the second ChatGPT reply has fully generated.
+- Improve handling of HTTP 400 from title restore, so a technical error doesn't overshadow a content restore that already finished.
 
-## 实现
+## Implementation
 
-- 首次发送前记录 Assistant 节点数量，只匹配本次新增的“已恢复”回复。
-- 第二次发送前再次记录节点数量；等待新增回答、停止生成按钮消失、发送按钮恢复且文本连续稳定。
-- `IMPORT_ONE` 完成后返回 `contextRestored`、`reformatted`、`titleRestored`、`titleMethod`、`warning` 和 `warningDetails`。
-- 标题 PATCH 遇到 400 等确定性失败时不重复相同请求，改用当前 ChatGPT 侧栏内联重命名兜底。
-- API 与页面重命名均失败时，界面只提示手动重命名；HTTP 状态和响应摘要保留在下载报告。
-- 整理或标题属于聊天创建后的处理步骤，失败时记录 `success_with_warning` 并排除重复导入。
+- Record the number of assistant nodes before the first send, and only match a "Restored" reply added by this send.
+- Record the node count again before the second send; wait for a new reply, for the stop-generating button to disappear, for the send button to come back, and for the text to stay stable.
+- When `IMPORT_ONE` finishes it returns `contextRestored`, `reformatted`, `titleRestored`, `titleMethod`, `warning` and `warningDetails`.
+- When the title PATCH hits a definite failure such as 400, the same request is not repeated; instead it falls back to inline rename in the current ChatGPT sidebar.
+- If both the API and the page rename fail, the UI only suggests a manual rename; the HTTP status and response summary are kept in the downloadable report.
+- Reformatting and title are post-creation steps; if they fail, `success_with_warning` is recorded and the chat is excluded from re-import.
 
-## 验收契约
+## Acceptance contract
 
-- 三份 JSON 总共产生六次发送，每份严格按“历史上下文 → 整理要求”执行。
-- 下一份历史上下文只能在上一份整理回答完整结束后发送。
-- 第一份试导不会在批量阶段重复。
-- 每份获得独立且唯一的 Conversation ID。
-- 标题接口 400 后，页面重命名成功时报告 `titleMethod: ui`；仍失败时内容保持成功并给出可操作提示。
-- 工具页日志不显示 HTTP 技术噪音，报告保留技术详情。
-- 自动测试、静态检查、全部 JavaScript 语法、依赖审计和隔离浏览器回归通过。
+- Three JSON files produce six sends in total, each strictly "history context → reformat request".
+- The next history context is sent only after the previous reformatted reply has fully finished.
+- The first, test-imported file is not repeated in the batch stage.
+- Each file gets its own unique conversation ID.
+- After a title API 400, the report shows `titleMethod: ui` if the page rename succeeds; if it still fails, the content stays successful and an actionable hint is shown.
+- The tool page log shows no HTTP technical noise; the report keeps the technical details.
+- Automated tests, static checks, all JavaScript syntax, dependency audit and isolated browser regression pass.
 
-## 使用影响
+## Effect on use
 
-每份聊天会消耗两次模型消息，导入时间通常比 v0.3.3 更长。程序仍使用单条串行处理，避免多份记录同时生成导致上下文或页面导航混乱。
+Each chat uses two model messages, and import usually takes longer than in v0.3.3. Processing is still one chat at a time, so several records generating at once can't mix up context or page navigation.

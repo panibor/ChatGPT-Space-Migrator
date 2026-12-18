@@ -1,25 +1,25 @@
-# v0.2：空间名称、可靠下载与 GitHub 文档
+# v0.2: Workspace names, reliable download and GitHub docs
 
-## 状态
+## Status
 
-历史版本，已由 v0.3 替代。真实环境中存在旧详情接口失效和跨上下文 Blob URL 下载失败问题，请勿继续发布此版本。
+Historical version, superseded by v0.3. In real use, the old detail API stopped working and cross-context Blob URL downloads failed; do not publish this version again.
 
-## 范围
+## Scope
 
-- 从登录会话、页面状态和账号接口提取团队空间名称。
-- 将页面内异步点击下载改为扩展下载管理器接管并等待完成。
-- 重写适合 GitHub 项目主页的详细 README。
+- Get team workspace names from the sign-in session, page state and account API.
+- Replace the in-page async click download with the extension download manager taking over and waiting for completion.
+- Rewrite a detailed README suitable for a GitHub project page.
 
-## 验收
+## Acceptance
 
-- 用户界面不再显示 Workspace ID 作为空间名称。
-- 隔离浏览器实际生成测试 ZIP，并能在下载记录中确认完成和读取内容。
-- 原有核心、DOCX、权限、令牌边界和响应式界面测试继续通过。
+- The UI no longer shows a Workspace ID as the workspace name.
+- An isolated browser actually generates a test ZIP, and its completion and contents can be confirmed in the downloads list.
+- Existing core, DOCX, permission, token boundary and responsive UI tests keep passing.
 
-## 验证结果
+## Verification results
 
-- 自动测试 10/10 通过。
-- 项目静态检查与全部 JavaScript 语法检查通过。
-- 依赖审计 0 个漏洞。
-- 隔离浏览器真实触发 ZIP 下载，解包及精简 JSON 内容核验通过。
-- 发布审查见 [review.md](review.md)。
+- Automated tests 10/10 passed.
+- Project static check and all JavaScript syntax checks passed.
+- Dependency audit: 0 vulnerabilities.
+- An isolated browser really started a ZIP download; unpacking and compact JSON content checks passed.
+- Release review: see [review.md](review.md).

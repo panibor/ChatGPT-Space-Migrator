@@ -1,6 +1,6 @@
 ---
-name: ChatGPT 空间迁移助手
-description: 高密度、低干扰的本地备份工具界面。
+name: ChatGPT Space Migrator
+description: A dense, low-distraction interface for a local backup tool.
 colors:
   background: oklch(1 0 0)
   surface: oklch(0.975 0.006 75)
@@ -21,54 +21,54 @@ spacing:
   unit: 4px
 ---
 
-# 视觉规范
+# Visual guidelines
 
-## 场景
+## Setting
 
-用户在白天办公环境中核对大量私密聊天、附件和失败项。界面要像稳定的备份控制台：清楚、安静、信息密度适中。
+Users review large amounts of private chats, attachments and failures in a daytime office setting. The interface should feel like a steady backup console: clear, quiet, with moderate information density.
 
-## 色彩规则
+## Color rules
 
-采用 Restrained 策略。纯白是主背景，轻微蜂蜜色中性面承载工具区；蜂蜜橙只用于主按钮、当前选择和关键进度。深墨蓝用于链接和信息状态，成功、警告、失败只表达对应语义。
+Restrained strategy. Pure white is the main background, with a faint honey-tinted neutral surface for the tool areas. Honey orange is used only for the primary button, the current selection and key progress. Deep ink blue is for links and informational states; success, warning and failure colors express only their meaning.
 
-填充主按钮使用近白文字。次要按钮使用无阴影的实线边框。面板使用边框或浅表面色，不同时叠加大阴影。
+Filled primary buttons use near-white text. Secondary buttons use a solid border with no shadow. Panels use a border or a light surface color, never with a large shadow on top.
 
-## 信息架构
+## Information architecture
 
 ```text
-顶部栏：产品名 / ChatGPT 连接状态 / 重新连接
-左侧导航：导出聊天 / 导入聊天 / 使用说明
-主区：
-  导出：空间 → 列表与筛选 → 格式与附件 → 进度与报告
-  导入：目标空间 → 文件夹预检 → 试导 → 批量 → 报告
-底部状态：当前任务、成功、跳过、失败、停止
+Top bar: product name / ChatGPT connection status / reconnect
+Left nav: Export chats / Import chats / How to use
+Main area:
+  Export: workspace → list and filters → formats and attachments → progress and report
+  Import: target workspace → folder check → test import → batch → report
+Bottom status: current task, succeeded, skipped, failed, stopped
 ```
 
-宽屏使用固定窄侧栏与自适应主区；窄屏把导航改成顶部标签，筛选项纵向排列。列表是一个真实数据区域，不把每条对话做成独立卡片。
+Wide screens use a fixed narrow sidebar and a fluid main area; narrow screens turn the nav into top tabs and stack the filters vertically. The list is one real data region; individual chats are not turned into separate cards.
 
-## 组件
+## Components
 
-- 顶部状态条：显示连接状态、当前域名和空间，不显示令牌。
-- 空间选择器：个人空间始终可选；检测到的 Team / Business 空间按 ID 列出。
-- 会话列表：复选框、标题、项目、归档状态、更新时间；支持搜索、范围、状态和日期筛选。
-- 格式选择：JSON、Markdown、Word 三个复选项，至少保留一个。
-- 附件选择：用户附件、可见图片、GPT 文件三个独立复选项；默认全部关闭。
-- 任务进度：确定型进度条、当前聊天、成功/跳过/失败统计和停止按钮。
-- 导入门禁：试导成功之前，批量导入按钮保持禁用并解释原因。
+- Top status bar: shows connection status, current domain and workspace; never shows the token.
+- Workspace picker: the personal workspace is always available; detected Team / Business workspaces are listed by ID.
+- Chat list: checkbox, title, project, archive status, updated time; supports search, scope, status and date filters.
+- Format picker: three checkboxes for JSON, Markdown and Word; at least one must stay on.
+- Attachment picker: three separate checkboxes for user files, visible images and GPT files; all off by default.
+- Task progress: determinate progress bar, current chat, succeeded/skipped/failed counts and a stop button.
+- Import gate: until the test import passes, the batch import button stays disabled and explains why.
 
-## 状态
+## States
 
-- 首次：说明先打开并登录 ChatGPT，再点击连接。
-- 加载：使用列表骨架行，保留筛选区位置，避免布局跳动。
-- 空：说明当前筛选没有结果，并提供清空筛选动作。
-- 错误：给出发生阶段、HTTP 状态或选择器问题，以及下一步操作。
-- 成功：显示输出文件名、聊天数、附件统计和报告入口。
-- 停止：保留已完成结果，未开始项标记为未处理。
+- First run: explain to open and sign in to ChatGPT first, then click connect.
+- Loading: skeleton list rows, keeping the filter area in place to avoid layout shift.
+- Empty: say the current filter has no results and offer an action to clear filters.
+- Error: give the stage where it happened, the HTTP status or selector problem, and the next step.
+- Success: show the output file name, chat count, attachment counts and a link to the report.
+- Stopped: keep finished results and mark items not started as unprocessed.
 
-## 动效
+## Motion
 
-仅在标签切换、进度更新和状态提示中使用 160–220ms 的淡入或颜色过渡。减少动效模式下取消过渡；内容默认始终可见。
+Use 160–220 ms fades or color transitions only for tab switches, progress updates and status notices. In reduced-motion mode, drop the transitions; content is always visible by default.
 
-## 文案
+## Copy
 
-使用动作和结果：`加载聊天`、`导出选中项`、`试导第一条`、`继续批量导入`、`停止任务`。避免“智能迁移”“完美恢复”等无法证明的词。
+Use actions and outcomes: `Load chats`, `Export selected`, `Test-import first chat`, `Continue batch import`, `Stop task`. Avoid claims that can't be proven, such as "smart migration" or "perfect restore".

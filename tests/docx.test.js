@@ -28,19 +28,19 @@ function loadDocxBrowserBundle() {
     return context.docx;
 }
 
-test("浏览器版 Word 组件能生成有效 DOCX 文档结构", async () => {
+test("browser Word library produces a valid DOCX document structure", async () => {
     const docx = loadDocxBrowserBundle();
     const documentFile = new docx.Document({
-        creator: "ChatGPT 空间迁移助手",
-        title: "测试聊天",
+        creator: "ChatGPT Space Migrator",
+        title: "Test chat",
         sections: [{
             properties: {},
             children: [
-                new docx.Paragraph({ text: "测试聊天", heading: docx.HeadingLevel.TITLE }),
-                new docx.Paragraph({ text: "用户", heading: docx.HeadingLevel.HEADING_1 }),
-                new docx.Paragraph({ text: "怎么导出？" }),
+                new docx.Paragraph({ text: "Test chat", heading: docx.HeadingLevel.TITLE }),
+                new docx.Paragraph({ text: "User", heading: docx.HeadingLevel.HEADING_1 }),
+                new docx.Paragraph({ text: "How do I export?" }),
                 new docx.Paragraph({ text: "ChatGPT", heading: docx.HeadingLevel.HEADING_1 }),
-                new docx.Paragraph({ text: "这是回答。" })
+                new docx.Paragraph({ text: "This is the answer." })
             ]
         }]
     });
@@ -51,7 +51,7 @@ test("浏览器版 Word 组件能生成有效 DOCX 文档结构", async () => {
     assert.ok(archive.file("word/document.xml"));
 
     const documentXml = await archive.file("word/document.xml").async("string");
-    assert.match(documentXml, /测试聊天/);
-    assert.match(documentXml, /怎么导出？/);
-    assert.match(documentXml, /这是回答。/);
+    assert.match(documentXml, /Test chat/);
+    assert.match(documentXml, /How do I export\?/);
+    assert.match(documentXml, /This is the answer\./);
 });

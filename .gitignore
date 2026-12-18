@@ -1,28 +1,28 @@
-# 依赖
+# Dependencies
 node_modules/
 
-# 浏览器自动化产生的本地配置、Cookie、缓存和测试输出
+# Local config, cookies, caches and test output from browser automation
 .playwright-cli/
 output/
 playwright-report/
 test-results/
 
-# 本地构建产物通过 GitHub Releases 单独发布
+# Local build output is published separately through GitHub Releases
 release/
 
-# 本地开发过程记录，不属于发布源码
+# Local development notes, not part of the released source
 task_plan.md
 findings.md
 progress.md
 
-# 编辑器和系统文件
+# Editor and OS files
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 desktop.ini
 
-# 日志和临时文件
+# Logs and temporary files
 *.log
 *.tmp
 *.temp

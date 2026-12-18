@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const core = require("../shared/core.js");
 
-test("只提取当前分支的用户和可见 ChatGPT 回答", () => {
+test("extracts only the current branch's user messages and visible ChatGPT replies", () => {
     const conversation = {
         current_node: "a2",
         mapping: {
@@ -13,7 +13,7 @@ test("只提取当前分支的用户和可见 ChatGPT 回答", () => {
                 message: {
                     id: "u1",
                     author: { role: "user" },
-                    content: { content_type: "text", parts: ["怎么导出？"] },
+                    content: { content_type: "text", parts: ["How do I export?"] },
                     create_time: 1,
                     metadata: {}
                 }
@@ -24,7 +24,7 @@ test("只提取当前分支的用户和可见 ChatGPT 回答", () => {
                 message: {
                     id: "hidden",
                     author: { role: "assistant" },
-                    content: { content_type: "text", parts: ["不应导出的旧分支"] },
+                    content: { content_type: "text", parts: ["Old branch that should not be exported"] },
                     metadata: {}
                 }
             },
@@ -44,7 +44,7 @@ test("只提取当前分支的用户和可见 ChatGPT 回答", () => {
                 message: {
                     id: "a2",
                     author: { role: "assistant" },
-                    content: { content_type: "text", parts: ["这是最终回答。citeturn0search1"] },
+                    content: { content_type: "text", parts: ["This is the final answer.citeturn0search1"] },
                     create_time: 2,
                     metadata: {}
                 }
@@ -53,12 +53,12 @@ test("只提取当前分支的用户和可见 ChatGPT 回答", () => {
     };
 
     assert.deepEqual(core.extractMessages(conversation), [
-        { role: "user", content: "怎么导出？", createTime: 1, messageId: "u1" },
-        { role: "assistant", content: "这是最终回答。", createTime: 2, messageId: "a2" }
+        { role: "user", content: "How do I export?", createTime: 1, messageId: "u1" },
+        { role: "assistant", content: "This is the final answer.", createTime: 2, messageId: "a2" }
     ]);
 });
 
-test("当前分支节点不包含已经放弃的旁支", () => {
+test("current branch nodes exclude abandoned side branches", () => {
     const conversation = {
         current_node: "answer",
         mapping: {
@@ -76,97 +76,97 @@ test("当前分支节点不包含已经放弃的旁支", () => {
     ]);
 });
 
-test("排除隐藏消息、工具消息和思考元数据", () => {
+test("excludes hidden messages, tool messages and thinking metadata", () => {
     const conversation = {
         mapping: {
             root: { parent: null, children: ["u1"] },
             u1: {
                 parent: "root",
                 children: ["tool", "hidden", "thought", "answer"],
-                message: { id: "u1", author: { role: "user" }, content: { content_type: "text", parts: ["问题"] }, metadata: {} }
+                message: { id: "u1", author: { role: "user" }, content: { content_type: "text", parts: ["Question"] }, metadata: {} }
             },
             tool: {
                 parent: "u1",
                 children: [],
-                message: { id: "tool", author: { role: "tool" }, content: { content_type: "text", parts: ["工具输出"] }, metadata: {} }
+                message: { id: "tool", author: { role: "tool" }, content: { content_type: "text", parts: ["Tool output"] }, metadata: {} }
             },
             hidden: {
                 parent: "u1",
                 children: [],
-                message: { id: "hidden", author: { role: "assistant" }, content: { content_type: "text", parts: ["隐藏"] }, metadata: { is_visually_hidden_from_conversation: true } }
+                message: { id: "hidden", author: { role: "assistant" }, content: { content_type: "text", parts: ["Hidden"] }, metadata: { is_visually_hidden_from_conversation: true } }
             },
             thought: {
                 parent: "u1",
                 children: [],
-                message: { id: "thought", author: { role: "assistant" }, content: { content_type: "thoughts", parts: ["思考"] }, metadata: {} }
+                message: { id: "thought", author: { role: "assistant" }, content: { content_type: "thoughts", parts: ["Thinking"] }, metadata: {} }
             },
             answer: {
                 parent: "u1",
                 children: [],
-                message: { id: "answer", author: { role: "assistant" }, content: { content_type: "text", parts: ["回答"] }, metadata: {} }
+                message: { id: "answer", author: { role: "assistant" }, content: { content_type: "text", parts: ["Answer"] }, metadata: {} }
             }
         }
     };
 
-    assert.deepEqual(core.extractMessages(conversation).map(item => item.content), ["问题", "回答"]);
+    assert.deepEqual(core.extractMessages(conversation).map(item => item.content), ["Question", "Answer"]);
 });
 
-test("结构化引用变为干净链接，普通单词不受影响", () => {
-    const raw = "参考来源，同时保留 recite 这个词。";
+test("structured citations become clean links and ordinary words are untouched", () => {
+    const raw = "Reference source, while keeping the word recite.";
     const cleaned = core.cleanReferences(raw, [{
         type: "grouped_webpages",
-        matched_text: "参考来源",
+        matched_text: "Reference source",
         start_idx: 0,
         end_idx: 4,
-        items: [{ url: "https://example.com/a", title: "示例", attribution: "example.com" }]
+        items: [{ url: "https://example.com/a", title: "Example", attribution: "example.com" }]
     }]);
 
-    assert.equal(cleaned, "[example.com](https://example.com/a)，同时保留 recite 这个词。");
+    assert.equal(cleaned, "[example.com](https://example.com/a), while keeping the word recite.");
 });
 
-test("精简 JSON 可预检并生成紧凑恢复提示词", () => {
+test("compact JSON passes the check and builds a compact restore prompt", () => {
     const parsed = core.parseImportConversation({
         format: "chatgpt-team-conversation-v1",
-        title: "测试聊天",
+        title: "Test chat",
         messages: [
-            { role: "user", content: "第一个问题" },
-            { role: "assistant", content: "第一个回答" },
-            { role: "assistant", content: "思考了几秒" },
-            { role: "user", content: "第二个问题" },
-            { role: "assistant", content: "第二个回答" }
+            { role: "user", content: "First question" },
+            { role: "assistant", content: "First answer" },
+            { role: "assistant", content: "Thought for a few seconds" },
+            { role: "user", content: "Second question" },
+            { role: "assistant", content: "Second answer" }
         ]
     });
     const prompt = core.buildImportPrompt(parsed);
 
     assert.equal(parsed.messages.length, 4);
-    assert.match(prompt, /# 用户\n第一个问题/);
-    assert.match(prompt, /# ChatGPT\n第二个回答/);
-    assert.doesNotMatch(prompt, /思考了几秒/);
+    assert.match(prompt, /# User\nFirst question/);
+    assert.match(prompt, /# ChatGPT\nSecond answer/);
+    assert.doesNotMatch(prompt, /Thought for a few seconds/);
 });
 
-test("筛选支持标题、项目、归档和日期", () => {
+test("filters support title, project, archive status and date", () => {
     const items = [
-        { id: "1", title: "普通聊天", projectId: null, archived: false, updateTime: 1760000000 },
-        { id: "2", title: "项目记录", projectId: "p1", projectTitle: "迁移项目", archived: true, updateTime: 1761000000 }
+        { id: "1", title: "Regular chat", projectId: null, archived: false, updateTime: 1760000000 },
+        { id: "2", title: "Project notes", projectId: "p1", projectTitle: "Migration project", archived: true, updateTime: 1761000000 }
     ];
 
-    assert.deepEqual(core.filterConversations(items, { query: "迁移", scope: "project", archived: "archived" }).map(item => item.id), ["2"]);
+    assert.deepEqual(core.filterConversations(items, { query: "migration", scope: "project", archived: "archived" }).map(item => item.id), ["2"]);
     assert.deepEqual(core.filterConversations(items, { scope: "root", archived: "active" }).map(item => item.id), ["1"]);
 });
 
-test("Markdown 包含标题、角色和附件路径", () => {
+test("Markdown includes title, roles and attachment paths", () => {
     const markdown = core.toMarkdown({
-        title: "示例",
-        messages: [{ role: "user", content: "你好" }, { role: "assistant", content: "你好！" }],
-        attachments: [{ name: "资料.pdf", path: "附件/资料.pdf" }]
+        title: "Example",
+        messages: [{ role: "user", content: "Hello" }, { role: "assistant", content: "Hello!" }],
+        attachments: [{ name: "notes.pdf", path: "Attachments/notes.pdf" }]
     });
 
-    assert.match(markdown, /^# 示例/);
-    assert.match(markdown, /## 用户/);
-    assert.match(markdown, /\[资料\.pdf\]\(附件\/资料\.pdf\)/);
+    assert.match(markdown, /^# Example/);
+    assert.match(markdown, /## User/);
+    assert.match(markdown, /\[notes\.pdf\]\(Attachments\/notes\.pdf\)/);
 });
 
-test("附件地址只允许 ChatGPT、OpenAI 和 oaiusercontent 的 HTTPS 域名", () => {
+test("attachment URLs allow only HTTPS ChatGPT, OpenAI and oaiusercontent domains", () => {
     assert.equal(
         core.allowedDownloadUrl("https://files.oaiusercontent.com/file-1", "https://chatgpt.com/"),
         "https://files.oaiusercontent.com/file-1"
@@ -175,33 +175,33 @@ test("附件地址只允许 ChatGPT、OpenAI 和 oaiusercontent 的 HTTPS 域名
         core.allowedDownloadUrl("/backend-api/files/download/file-1", "https://chatgpt.com/"),
         "https://chatgpt.com/backend-api/files/download/file-1"
     );
-    assert.throws(() => core.allowedDownloadUrl("https://openai.com.evil.example/file", "https://chatgpt.com/"), /已阻止/);
-    assert.throws(() => core.allowedDownloadUrl("http://chatgpt.com/file", "https://chatgpt.com/"), /已阻止/);
+    assert.throws(() => core.allowedDownloadUrl("https://openai.com.evil.example/file", "https://chatgpt.com/"), /Blocked/);
+    assert.throws(() => core.allowedDownloadUrl("http://chatgpt.com/file", "https://chatgpt.com/"), /Blocked/);
 });
 
-test("从不同账号结构中提取团队空间名称并按 ID 去重", () => {
+test("extracts team workspace names from different account shapes and dedupes by ID", () => {
     const id = "e7fb7e41-1111-2222-3333-2b665d123456";
     const workspaces = core.extractWorkspaceCandidates({
         user: {
             accounts: {
-                first: { account: { id, name: "研发团队", plan_type: "team" } },
-                duplicate: { account_id: id, display_name: "不会覆盖已有名称" },
-                second: { workspace_id: "ws-1234567890abcdef", displayName: "产品空间", planType: "business" }
+                first: { account: { id, name: "R&D team", plan_type: "team" } },
+                duplicate: { account_id: id, display_name: "Does not overwrite existing name" },
+                second: { workspace_id: "ws-1234567890abcdef", displayName: "Product workspace", planType: "business" }
             }
         },
-        unrelated: { id: "fc362245-1111-2222-3333-444444444444", name: "普通对象" }
+        unrelated: { id: "fc362245-1111-2222-3333-444444444444", name: "Plain object" }
     });
 
     assert.deepEqual(workspaces, [
-        { id, name: "研发团队", plan: "team" },
-        { id: "ws-1234567890abcdef", name: "产品空间", plan: "business" }
+        { id, name: "R&D team", plan: "team" },
+        { id: "ws-1234567890abcdef", name: "Product workspace", plan: "business" }
     ]);
-    assert.equal(core.workspaceLabel(workspaces[0], 0), "团队空间 · 研发团队");
-    assert.equal(core.workspaceLabel({ id, name: "" }, 1), "团队空间 · 未命名空间 2");
+    assert.equal(core.workspaceLabel(workspaces[0], 0), "Team workspace · R&D team");
+    assert.equal(core.workspaceLabel({ id, name: "" }, 1), "Team workspace · Untitled workspace 2");
     assert.doesNotMatch(core.workspaceLabel({ id, name: "" }, 1), new RegExp(id));
 });
 
-test("从新版账号目录 items 中读取真实团队空间名称", () => {
+test("reads real team workspace names from the new account directory items", () => {
     const firstId = "e7fb7e41-1111-2222-3333-2b665d123456";
     const secondId = "a8fc8f52-4444-5555-6666-3c776e234567";
     const workspaces = core.extractWorkspaceDirectoryItems({
@@ -209,7 +209,7 @@ test("从新版账号目录 items 中读取真实团队空间名称", () => {
             { id: firstId, name: "JACK.3207", plan: { type: "team" } },
             { id: secondId, name: "ZHOUDAN", plan_type: "business" }
         ],
-        unrelated: { id: "fc362245-1111-2222-3333-444444444444", name: "普通聊天" }
+        unrelated: { id: "fc362245-1111-2222-3333-444444444444", name: "Regular chat" }
     });
 
     assert.deepEqual(workspaces, [
@@ -217,12 +217,12 @@ test("从新版账号目录 items 中读取真实团队空间名称", () => {
         { id: secondId, name: "ZHOUDAN", plan: "business" }
     ]);
     assert.deepEqual(workspaces.map(core.workspaceLabel), [
-        "团队空间 · JACK.3207",
-        "团队空间 · ZHOUDAN"
+        "Team workspace · JACK.3207",
+        "Team workspace · ZHOUDAN"
     ]);
 });
 
-test("兼容新版详情接口 messages 数组并过滤内部分析消息", () => {
+test("handles the new detail API messages array and filters internal analysis messages", () => {
     const conversation = {
         id: "new-api-conversation",
         messages: [
@@ -230,33 +230,33 @@ test("兼容新版详情接口 messages 数组并过滤内部分析消息", () =
                 id: "u1",
                 role: "user",
                 created_at: 10,
-                content: { content_type: "multimodal_text", parts: [{ text: "新版用户问题" }] }
+                content: { content_type: "multimodal_text", parts: [{ text: "New-format user question" }] }
             },
             {
                 id: "analysis",
                 role: "assistant",
                 channel: "analysis",
-                content: { content_type: "text", parts: ["内部分析"] }
+                content: { content_type: "text", parts: ["Internal analysis"] }
             },
             {
                 message: {
                     id: "a1",
                     author: { role: "assistant" },
                     created_at: 11,
-                    content: { content_type: "text", parts: [{ content: "新版最终回答" }] }
+                    content: { content_type: "text", parts: [{ content: "New-format final answer" }] }
                 }
             }
         ]
     };
 
     assert.deepEqual(core.extractMessages(conversation), [
-        { role: "user", content: "新版用户问题", createTime: 10, messageId: "u1" },
-        { role: "assistant", content: "新版最终回答", createTime: 11, messageId: "a1" }
+        { role: "user", content: "New-format user question", createTime: 10, messageId: "u1" },
+        { role: "assistant", content: "New-format final answer", createTime: 11, messageId: "a1" }
     ]);
     assert.equal(core.orderedMessages(conversation).length, 3);
 });
 
-test("兼容秒、毫秒、数字字符串和 ISO 时间，拒绝无效时间", () => {
+test("accepts seconds, milliseconds, numeric strings and ISO times, and rejects invalid times", () => {
     assert.equal(core.dateStamp(1788741060), "2026-09-07");
     assert.equal(core.dateStamp(1788741060000), "2026-09-07");
     assert.equal(core.dateStamp("1788741060"), "2026-09-07");

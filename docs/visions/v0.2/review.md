@@ -1,68 +1,68 @@
-# v0.2.0 发布审查
+# v0.2.0 release review
 
-> 后续更正：v0.3 的真实失败路径验证发现，本报告使用的模拟数据没有覆盖旧详情接口 404 和跨上下文 Blob URL 限制。v0.2 不应继续发布。
+> Later correction: real failure-path testing for v0.3 found that the mock data used in this report did not cover the old detail API's 404 or the cross-context Blob URL restriction. v0.2 should not be published again.
 
-> 生成日期：2026-09-07
-> 审查范围：团队空间名称、导出下载链路、GitHub README 与发布包
-> 审查方式：架构与实现双视角
+> Generated: 2026-09-07
+> Scope: team workspace names, export download pipeline, GitHub README and release package
+> Method: architecture and implementation angles
 
-## 1. 审查结论
+## 1. Review conclusion
 
-没有未解决的 P0 或 P1 问题，可以发布 v0.2.0。
+No unresolved P0 or P1 issues; v0.2.0 can be released.
 
-### [P2] 账号目录首次失败后无法重试
+### [P2] Account directory can't retry after its first failure
 
-- 文件：`page/page-runtime.js`
-- 视角：实现
-- 问题：账号目录接口第一次调用前就被标记为已加载；两个接口临时失败后，同一页面后续重新连接不会再次尝试取得团队名称。
-- 处理：改为至少一个账号接口成功后才设置已加载标记。
-- 状态：已修复。
+- File: `page/page-runtime.js`
+- Angle: implementation
+- Problem: the account directory was marked as loaded before the first API call; if both endpoints failed temporarily, later reconnects on the same page would not try to get team names again.
+- Fix: the loaded flag is set only after at least one account endpoint succeeds.
+- Status: fixed.
 
-## 2. 风险评分
+## 2. Risk score
 
-| 维度 | 分数 | 理由 |
+| Dimension | Score | Reason |
 | --- | ---: | --- |
-| 影响范围 | 1/2 | 涉及页面 Runtime、工具页、Manifest 和文档 |
-| 实现复杂度 | 1/2 | 包含异步下载状态与 Blob URL 生命周期 |
-| 边界风险 | 0/2 | Token 与二进制数据边界未放宽 |
-| 数据一致性 | 0/2 | 不修改服务端数据结构 |
-| 验证完整度 | 0/2 | 自动测试、静态检查和隔离浏览器下载均通过 |
-| 高风险附加 | +0 | 没有新增远程服务、遥测或敏感数据持久化 |
-| **总分** | **2/10** | **低风险** |
+| Blast radius | 1/2 | Touches the page runtime, tool page, manifest and docs |
+| Implementation complexity | 1/2 | Includes async download state and Blob URL lifetime |
+| Boundary risk | 0/2 | Token and binary data boundaries not loosened |
+| Data consistency | 0/2 | Does not change server-side data structures |
+| Verification completeness | 0/2 | Automated tests, static checks and isolated browser download all pass |
+| High-risk extras | +0 | No new remote services, telemetry or persistence of sensitive data |
+| **Total** | **2/10** | **Low risk** |
 
-## 3. 影响分析
+## 3. Impact analysis
 
-- 空间名称来自登录会话、页面账号状态和账号接口，Workspace ID 只用于内部请求。
-- 页面 Runtime 生成 ZIP Blob URL，工具页调用浏览器下载管理器并等待完成或中断。
-- 下载结束后工具页通知页面释放 Blob URL；另有 30 分钟兜底回收。
-- Manifest 新增 `downloads` 权限，没有新增主机范围。
-- README 已同步安装、权限、故障排除、接口边界和版本说明。
+- Workspace names come from the sign-in session, page account state and account API; the Workspace ID is only used in internal requests.
+- The page runtime creates the ZIP Blob URL; the tool page calls the browser download manager and waits for completion or interruption.
+- After the download ends, the tool page tells the page to release the Blob URL; there is also a 30-minute fallback cleanup.
+- The manifest adds the `downloads` permission, with no new host scope.
+- The README is updated for installation, permissions, troubleshooting, API boundaries and version notes.
 
-## 4. 验证
+## 4. Verification
 
-### 已验证
+### Verified
 
-- `npm test`：10 项测试全部通过。
-- `npm run check`：34 个文件通过 Manifest、权限、UTF-8、依赖和 Token 边界检查。
-- `npm audit --audit-level=high`：0 个漏洞。
-- 10 个 JavaScript 文件通过 `node --check`。
-- 隔离浏览器显示“团队空间 · 研发团队”，不显示 Workspace ID。
-- 隔离浏览器真实触发 ZIP 下载事件，界面显示下载完成。
-- 测试 ZIP 解包成功，包含一份精简聊天 JSON 和导出报告。
-- JSON 标题、用户问题、ChatGPT 回答及角色顺序核验通过。
-- 工具页控制台 0 错误、0 警告。
-- 发布 ZIP 为 v0.2.0，包含 `downloads` 权限和 README 截图，不包含开发测试目录。
+- `npm test`: all 10 tests pass.
+- `npm run check`: 34 files pass the manifest, permission, UTF-8, dependency and token boundary checks.
+- `npm audit --audit-level=high`: 0 vulnerabilities.
+- 10 JavaScript files pass `node --check`.
+- The isolated browser shows "Team workspace · R&D team" and does not show the Workspace ID.
+- The isolated browser really fires the ZIP download event, and the UI shows the download as complete.
+- The test ZIP unpacks successfully and contains one compact chat JSON plus the export report.
+- JSON title, user question, ChatGPT reply and role order checked.
+- Tool page console: 0 errors, 0 warnings.
+- The release ZIP is v0.2.0, includes the `downloads` permission and the README screenshot, and leaves out development test folders.
 
-### 未验证
+### Not verified
 
-- 未读取或写入用户真实 ChatGPT 账号数据。
-- ChatGPT 内部接口没有稳定性承诺，真实 Team / Business 账号仍建议先导出一条不重要的聊天。
+- No real ChatGPT account data was read or written.
+- ChatGPT's internal API has no stability promise; on real Team / Business accounts, export one unimportant chat first.
 
-## 5. 发布建议
+## 5. Release recommendation
 
-| 项目 | 结论 |
+| Item | Conclusion |
 | --- | --- |
-| 发布判断 | 通过 |
-| 必须修复 | 无 |
-| 建议修复 | 无 |
-| 发布后关注 | ChatGPT 账号接口和下载策略变化 |
+| Release decision | Pass |
+| Must fix | None |
+| Should fix | None |
+| Watch after release | Changes to ChatGPT's account API and download policy |

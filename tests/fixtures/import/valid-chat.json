@@ -1,14 +1,14 @@
 {
   "format": "chatgpt-team-conversation-v1",
-  "title": "迁移测试聊天",
+  "title": "Migration test chat",
   "messages": [
     {
       "role": "user",
-      "content": "怎么导出聊天？"
+      "content": "How do I export chats?"
     },
     {
       "role": "assistant",
-      "content": "可以使用空间迁移助手。"
+      "content": "You can use Space Migrator."
     }
   ]
 }

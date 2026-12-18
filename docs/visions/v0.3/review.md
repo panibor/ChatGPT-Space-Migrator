@@ -1,81 +1,80 @@
-# v0.3.0 发布审查
+# v0.3.0 release review
 
-> 生成日期：2026-09-07
-> 范围：真实聊天列表、聊天详情、三格式导出和 ZIP 下载链路
-> 方式：架构与实现双视角
+> Generated: 2026-09-07
+> Scope: real chat list, chat detail, three-format export and ZIP download pipeline
+> Method: architecture and implementation angles
 
-## 1. 发现与处理
+## 1. Findings and fixes
 
-### [P1] 旧详情接口失效时所有聊天导出失败
+### [P1] All chats fail to export when the old detail API stops working
 
-- 文件：`page/page-runtime.js`
-- 视角：架构与实现
-- 问题：v0.2 只请求 `/backend-api/conversation/{id}`。真实页面切换接口后，每条详情都会失败，最终 ZIP 只有报告而没有聊天。
-- 处理：旧接口失败后调用 `/backend-api/conversations/{id}`，按 `before` 游标读取全部分页，合并并按消息 ID 去重。
-- 状态：已修复并验证。
+- File: `page/page-runtime.js`
+- Angle: architecture and implementation
+- Problem: v0.2 only requested `/backend-api/conversation/{id}`. Once the real page switched APIs, every detail request failed and the final ZIP held only reports, no chats.
+- Fix: after the old API fails, call `/backend-api/conversations/{id}`, read every page via the `before` cursor, then merge and de-duplicate by message ID.
+- Status: fixed and verified.
 
-### [P1] 跨上下文 Blob URL 下载不可靠
+### [P1] Cross-context Blob URL download is unreliable
 
-- 文件：`page/page-runtime.js`、`tool/tool.js`、`manifest.json`
-- 视角：架构与实现
-- 问题：v0.2 在 ChatGPT 页面创建 Blob URL，却交给扩展工具页调用下载 API。真实 Chrome 中 Blob URL 受创建源和存储分区约束，可能无法读取。
-- 处理：与本地 F12 脚本及参考导出器保持一致，在 ChatGPT 页面内创建 Blob URL 并同源触发下载；移除 `downloads` 权限和跨上下文 URL RPC。
-- 状态：已修复并验证。
+- Files: `page/page-runtime.js`, `tool/tool.js`, `manifest.json`
+- Angle: architecture and implementation
+- Problem: v0.2 created the Blob URL in the ChatGPT page but had the extension tool page call the download API. In real Chrome, Blob URLs are bound to their creating origin and storage partition and may not be readable.
+- Fix: as with local DevTools scripts and the reference exporter, create the Blob URL inside the ChatGPT page and start a same-origin download; remove the `downloads` permission and the cross-context URL RPC.
+- Status: fixed and verified.
 
-### [P1] 新版消息结构未被净化器识别
+### [P1] New message shape not recognized by the cleaner
 
-- 文件：`shared/core.js`
-- 视角：实现
-- 问题：v0.2 只遍历 `mapping` 节点，且只接受 `author.role + content.parts`，新版详情的 `messages[]`、外层 `message`、`role` 和 `content.text` 可能全部被忽略。
-- 处理：统一兼容 `mapping` 与 `messages[]`，支持常见角色、正文和时间字段，同时过滤 analysis、commentary、tool 和内部内容类型。
-- 状态：已修复并验证。
+- File: `shared/core.js`
+- Angle: implementation
+- Problem: v0.2 only walked `mapping` nodes and only accepted `author.role + content.parts`; the new detail format's `messages[]`, outer `message`, `role` and `content.text` could all be ignored.
+- Fix: support both `mapping` and `messages[]`, plus common role, text and time fields, while still filtering analysis, commentary, tool and internal content types.
+- Status: fixed and verified.
 
-### [P2] Token 与部分列表接口缺少降级
+### [P2] Token and some list APIs lack fallbacks
 
-- 文件：`page/page-runtime.js`
-- 视角：实现
-- 问题：只依赖一个 Session 地址；项目或归档接口失败时会让已加载的普通聊天整体失败。
-- 处理：增加页面状态、带参数 Session、无参数 Session 三层 Token 获取；项目或归档接口失败时保留已有聊天并显示警告。
-- 状态：已修复并验证。
+- File: `page/page-runtime.js`
+- Angle: implementation
+- Problem: depended on a single session URL; a failing project or archive API made already loaded regular chats fail as a whole.
+- Fix: three-level token lookup (page state, session with parameters, session without parameters); if the project or archive API fails, keep existing chats and show a warning.
+- Status: fixed and verified.
 
-### [P1] 全部详情失败仍可能生成假成功空包
+### [P1] All details failing could still produce a fake-success empty package
 
-- 文件：`page/page-runtime.js`
-- 视角：实现
-- 问题：每条详情失败会被隔离，但当全部失败时仍可能下载只有 `导出结果.json` 的 ZIP。
-- 处理：选中项大于零且成功数为零时直接返回 `EXPORT_ALL_FAILED`，不生成新 ZIP。
-- 状态：已修复并验证。
+- File: `page/page-runtime.js`
+- Angle: implementation
+- Problem: each failed detail was isolated, but when all of them failed, a ZIP with only `export-result.json` could still be downloaded.
+- Fix: if more than zero items were selected and zero succeeded, return `EXPORT_ALL_FAILED` directly without creating a new ZIP.
+- Status: fixed and verified.
 
-## 2. 风险评分
+## 2. Risk score
 
-| 维度 | 分数 | 理由 |
+| Dimension | Score | Reason |
 | --- | ---: | --- |
-| 影响范围 | 1/2 | 修改页面 Runtime、共享净化器、工具页与 Manifest |
-| 实现复杂度 | 1/2 | 涉及异步分页、接口回退和浏览器下载 |
-| 边界风险 | 0/2 | Token 仍只在 ChatGPT 页面内存中 |
-| 数据一致性 | 0/2 | 只读导出，不修改服务端聊天 |
-| 验证完整度 | 0/2 | 成功与全失败路径均完成浏览器验证 |
-| 高风险附加 | +0 | 没有新增远程服务或敏感数据持久化 |
-| **总分** | **2/10** | **低风险** |
+| Blast radius | 1/2 | Changes the page runtime, shared cleaner, tool page and manifest |
+| Implementation complexity | 1/2 | Async paging, API fallbacks and browser download |
+| Boundary risk | 0/2 | Token still lives only in the ChatGPT page's memory |
+| Data consistency | 0/2 | Read-only export; server chats are not modified |
+| Verification completeness | 0/2 | Both success and all-fail paths verified in the browser |
+| High-risk extras | +0 | No new remote services or persistence of sensitive data |
+| **Total** | **2/10** | **Low risk** |
 
-## 3. 验证证据
+## 3. Verification evidence
 
-- 强制旧详情接口返回 HTTP 404。
-- 新详情接口分两页返回四条问答，扩展正确合并为用户/ChatGPT交替的四条消息。
-- 新详情中插入 analysis 消息，JSON、Markdown 和 Word 均未包含该内容。
-- 项目接口返回 HTTP 503 时，已读取的普通聊天仍可显示、选择和导出。
-- 页面同源下载生成真实 ZIP，磁盘文件存在并可解包。
-- ZIP 同时包含有效 JSON、Markdown、DOCX 和导出报告；DOCX 包含标准 `word/document.xml`。
-- 强制旧、新详情接口均返回 HTTP 404 时，界面显示“全部聊天导出失败”，且没有覆盖或生成新 ZIP。
-- 工具页控制台 0 错误、0 警告。
+- Forced the old detail API to return HTTP 404.
+- The new detail API returned four Q&A messages over two pages; the extension correctly merged them into four alternating user/ChatGPT messages.
+- An analysis message inserted into the new detail did not appear in the JSON, Markdown or Word output.
+- With the project API returning HTTP 503, already loaded regular chats could still be shown, selected and exported.
+- The same-origin page download produced a real ZIP that exists on disk and unpacks.
+- The ZIP contained valid JSON, Markdown, DOCX and the export report; the DOCX contains the standard `word/document.xml`.
+- With both old and new detail APIs forced to HTTP 404, the UI showed "All chats failed to export" and no new ZIP was created or overwritten.
+- Tool page console: 0 errors, 0 warnings.
 
-## 4. 剩余边界
+## 4. Remaining limits
 
-- 验证使用隔离浏览器和可控的 ChatGPT 接口响应，没有读取用户真实聊天内容。
-- ChatGPT 内部接口没有稳定性承诺；若未来响应结构再次变化，程序会显示明确错误而不是宣称成功。
-- 页面显示“已触发下载”只代表下载动作已经发出，最终落盘状态应以浏览器下载记录为准。
+- Verification used an isolated browser and controlled ChatGPT API responses; no real user chats were read.
+- ChatGPT's internal API has no stability promise; if the response shape changes again, the program shows a clear error rather than claiming success.
+- The page saying the download has started only means the download was triggered; check the browser's downloads for whether the file was actually saved.
 
-## 5. 发布结论
+## 5. Release conclusion
 
-没有未解决的 P0/P1，可以发布 v0.3.0。v0.2 已标记为被替代，不应继续使用。
-
+No unresolved P0/P1; v0.3.0 can be released. v0.2 is marked as superseded and should not be used.

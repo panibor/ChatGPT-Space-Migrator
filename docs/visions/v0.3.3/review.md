@@ -1,47 +1,47 @@
-# v0.3.3 发布审查
+# v0.3.3 release review
 
-> 生成日期：2026-09-07  
-> 范围：空间目录解析、导入结果边界、标题后处理  
-> 模式：基于 v0.3.2 发布目录的双视角差异审查
+> Generated: 2026-09-07  
+> Scope: workspace directory parsing, import result boundaries, title post-processing  
+> Mode: two-angle diff review against the v0.3.2 release folder
 
-## 1. 结论
+## 1. Conclusion
 
-未发现阻断发布的问题。正文导入与标题后处理的成功边界已拆清，空间名称解析仅在可信账号目录响应中扩展，没有放宽通用扫描器。
+No release-blocking issues found. The success boundary between content import and title post-processing is now clearly separated, and workspace name parsing is extended only for trusted account directory responses, without loosening the generic scanner.
 
-## 2. 变更核对
+## 2. Change check
 
-| 场景 | 结果 |
+| Scenario | Result |
 | --- | --- |
-| 新版账号目录 `items[]` | 显示 `JACK.3207`、`ZHOUDAN`，不再显示两个未命名空间 |
-| 标题 PATCH 400 | 正文记为成功带警告，加入已导入集合并开放批量导入 |
-| 标题 PATCH 200 | 保持“已创建聊天并恢复标题”的正常成功结果 |
-| 正文发送或等待回复失败 | 仍按真实失败处理，不会被标题降级逻辑吞掉 |
-| 导入结果报告 | 保存 `success_with_warning`、Conversation ID、标题状态与警告 |
+| New account directory `items[]` | Shows `JACK.3207` and `ZHOUDAN` instead of two untitled workspaces |
+| Title PATCH 400 | Content recorded as success with warnings, added to the imported set, batch import unlocked |
+| Title PATCH 200 | Keeps the normal "Chat created and title restored" success result |
+| Content send or reply wait fails | Still treated as a real failure; not swallowed by the title downgrade logic |
+| Import result report | Saves `success_with_warning`, conversation ID, title status and warnings |
 
-## 3. 风险评分
+## 3. Risk score
 
-| 维度 | 分数 | 依据 |
+| Dimension | Score | Basis |
 | --- | --- | --- |
-| 影响面 | 1/2 | 修改共享解析、页面 Runtime 与工具页三处调用链 |
-| 复杂度 | 1/2 | 涉及异步导入阶段和后处理状态边界 |
-| 边界风险 | 0/2 | RPC 仅增加向后兼容字段，原成功字段保留 |
-| 数据一致性 | 0/2 | 已成功正文立即去重，避免用户重试产生重复聊天 |
-| 验证 | 0/2 | 单元、静态、语法与两条浏览器路径均已覆盖 |
-| 高风险附加 | +0 | 未修改权限、令牌持久化或删除逻辑 |
-| **总分** | **2/10** | **低风险** |
+| Blast radius | 1/2 | Changes three call chains: shared parsing, page runtime and tool page |
+| Complexity | 1/2 | Async import stages and post-processing state boundaries |
+| Boundary risk | 0/2 | RPC only adds backward-compatible fields; original success fields kept |
+| Data consistency | 0/2 | Successful content is de-duplicated immediately, so user retries don't create duplicate chats |
+| Verification | 0/2 | Unit, static, syntax and two browser paths all covered |
+| High-risk extras | +0 | No changes to permissions, token persistence or deletion logic |
+| **Total** | **2/10** | **Low risk** |
 
-## 4. 验证证据
+## 4. Verification evidence
 
-- 自动测试：13 项通过。
-- 项目检查：Manifest V3、权限、主机范围、UTF-8、依赖与令牌边界通过。
-- 可控浏览器：新版空间名称、标题 400 降级、标题 200 成功、批量门禁和报告状态通过。
-- 三文件完整批量链路：第一份试导后仅处理剩余两份，一次点击批量按钮即严格串行完成；发送恰好三次，得到三个唯一 Conversation ID，最终剩余数为零。
-- 浏览器控制台：0 error、0 warning。
+- Automated tests: 13 pass.
+- Project check: Manifest V3, permissions, host scope, UTF-8, dependencies and token boundaries pass.
+- Controlled browser: new workspace names, title 400 downgrade, title 200 success, batch gate and report status all pass.
+- Full three-file batch pipeline: after the first test import only the remaining two are processed; one click on the batch button completes them strictly in order; exactly three sends, three unique conversation IDs, zero remaining at the end.
+- Browser console: 0 errors, 0 warnings.
 
-## 5. 剩余风险
+## 5. Remaining risk
 
-ChatGPT 网页 DOM 与内部接口没有公开稳定性承诺。标题接口将来若继续变化，正文恢复仍可完成并给出清楚警告，但自动标题可能需要再次适配。
+The ChatGPT web DOM and internal APIs have no public stability promise. If the title API keeps changing, content restore still completes with a clear warning, but automatic titles may need adapting again.
 
-## 6. 发布建议
+## 6. Release recommendation
 
-可以发布 v0.3.3。v0.3.2 会把标题接口失败误报为整条导入失败，不应继续作为推荐版本。
+v0.3.3 can be released. v0.3.2 wrongly reports a title API failure as a failed import of the whole chat and should no longer be the recommended version.

@@ -1,28 +1,28 @@
-# v0.3.1：聊天时间格式兼容修复
+# v0.3.1: Chat time format compatibility fix
 
-## 状态
+## Status
 
-已完成，可发布。
+Done; ready to release.
 
-## 根因
+## Root cause
 
-ChatGPT 新版聊天摘要可能使用 `created_at`、`updated_at`，并返回 ISO 时间字符串。旧代码把时间值直接乘以 1000，再调用 `toISOString()`；字符串运算得到 `NaN`，最终抛出 `Invalid time value`，使整批导出停止。
+ChatGPT's new chat summaries may use `created_at` and `updated_at` and return ISO time strings. The old code multiplied the time value by 1000 and then called `toISOString()`; arithmetic on a string gives `NaN`, which finally threw `Invalid time value` and stopped the whole export.
 
-## 修复范围
+## Fix scope
 
-- 统一解析秒时间戳、毫秒时间戳、数字字符串和 ISO 时间字符串。
-- 兼容新旧时间字段名及驼峰字段名。
-- 列表显示、日期筛选和导出目录统一使用标准化后的秒时间戳。
-- 无效或超出日期范围的值回退到当前导出日期，不再抛出异常。
+- Parse second timestamps, millisecond timestamps, numeric strings and ISO time strings in one place.
+- Support old and new time field names, including camelCase names.
+- List display, date filters and export folders all use the normalized second timestamp.
+- Invalid or out-of-range values fall back to the current export date instead of throwing.
 
-## 验收
+## Acceptance
 
-- ISO 时间摘要可正常加载，更新时间显示为本地时间。
-- 选中聊天可生成真实 ZIP，不再出现 `Invalid time value`。
-- ZIP 同时包含 JSON、Markdown 和 Word。
-- JSON 与 Word 均包含测试用户问题和 ChatGPT 回答。
-- DOCX 包含标准 `word/document.xml`。
-- 浏览器控制台 0 error、0 warning。
-- 自动测试、静态检查、语法检查和依赖审计通过。
+- Summaries with ISO times load normally, and the updated time shows in local time.
+- Selected chats produce a real ZIP with no more `Invalid time value`.
+- The ZIP contains JSON, Markdown and Word.
+- Both JSON and Word contain the test user question and ChatGPT reply.
+- The DOCX contains the standard `word/document.xml`.
+- Browser console: 0 errors, 0 warnings.
+- Automated tests, static checks, syntax checks and dependency audit pass.
 
-完整审查与验证证据见 [review.md](review.md)。
+Full review and verification evidence: [review.md](review.md).

@@ -104,7 +104,7 @@
     }
 
     async function connectToChatGPT(openWhenMissing) {
-        setConnection("connecting", "正在查找 ChatGPT…");
+        setConnection("connecting", "Looking for ChatGPT…");
         disconnectPort();
 
         const tabs = await chrome.tabs.query({ url: ["https://chatgpt.com/*", "https://*.chatgpt.com/*", "https://chat.openai.com/*"] });
@@ -122,8 +122,8 @@
                 const context = await rpc("GET_CONTEXT", {}, null, 20000);
                 state.context = context;
                 renderSpaces(true);
-                setConnection("connected", `已连接：${new URL(context.href).hostname}`);
-                setExportNotice("success", "连接成功。请选择来源空间并加载聊天。");
+                setConnection("connected", `Connected: ${new URL(context.href).hostname}`);
+                setExportNotice("success", "Connected. Choose the source workspace and load chats.");
                 return true;
             } catch {}
         }
@@ -131,8 +131,8 @@
         state.tabId = null;
         state.context = null;
         renderSpaces();
-        setConnection("error", "没有可用的 ChatGPT 标签页");
-        setExportNotice("error", "请打开并登录 ChatGPT，刷新该页面后再连接。");
+        setConnection("error", "No ChatGPT tab available");
+        setExportNotice("error", "Open ChatGPT and sign in, refresh that page, then connect again.");
         if (openWhenMissing) await chrome.tabs.create({ url: "https://chatgpt.com/" });
         return false;
     }
@@ -143,7 +143,7 @@
         if (port) {
             try { port.disconnect(); } catch {}
         }
-        state.pending.forEach(item => item.reject(new Error("ChatGPT 连接已断开")));
+        state.pending.forEach(item => item.reject(new Error("Connection to ChatGPT lost")));
         state.pending.clear();
     }
 
@@ -152,7 +152,7 @@
         state.port = null;
         state.tabId = null;
         state.context = null;
-        setConnection("error", "ChatGPT 连接已断开");
+        setConnection("error", "Connection to ChatGPT lost");
         renderSpaces();
     }
 
@@ -171,19 +171,19 @@
         if (message.ok) {
             pending.resolve(message.result);
         } else {
-            const error = new Error(message.error?.message || "ChatGPT 操作失败");
+            const error = new Error(message.error?.message || "ChatGPT action failed");
             Object.assign(error, message.error || {});
             pending.reject(error);
         }
     }
 
     function rpc(action, payload, onEvent, timeout) {
-        if (!state.port) return Promise.reject(new Error("尚未连接 ChatGPT"));
+        if (!state.port) return Promise.reject(new Error("Not connected to ChatGPT yet"));
         const requestId = crypto.randomUUID();
         return new Promise((resolve, reject) => {
             const timer = setTimeout(() => {
                 state.pending.delete(requestId);
-                reject(new Error("等待 ChatGPT 页面响应超时"));
+                reject(new Error("Timed out waiting for the ChatGPT page to respond"));
             }, timeout || 20 * 60 * 1000);
             state.pending.set(requestId, { resolve, reject, onEvent, timer });
             state.port.postMessage({ channel: CHANNEL, version: VERSION, direction: "to-content", requestId, action, payload });
@@ -197,7 +197,7 @@
 
     function renderSpaces(selectCurrentWorkspace) {
         const spaces = [
-            { id: "", label: "个人空间" },
+            { id: "", label: "Personal workspace" },
             ...(state.context?.workspaces || []).map((item, index) => {
                 return {
                     id: item.id,
@@ -274,8 +274,8 @@
         setConversationControls(false);
         elements["load-conversations"].disabled = true;
         elements["conversation-list"].innerHTML = skeletonRows();
-        elements["conversation-summary"].textContent = "正在加载摘要…";
-        setExportNotice("", "正在分页加载聊天摘要。完整正文和附件此时不会下载。");
+        elements["conversation-summary"].textContent = "Loading summaries…";
+        setExportNotice("", "Loading chat summaries page by page. Full text and attachments are not downloaded at this stage.");
         updateExportButtons();
 
         try {
@@ -286,11 +286,11 @@
             }, onListEvent, 30 * 60 * 1000);
             state.conversations = dedupeSummaries(result.items || state.conversations);
             applyFilters();
-            const warning = result.warnings?.length ? ` ${result.warnings.join("；")}` : "";
-            setExportNotice(result.warnings?.length ? "error" : "success", `列表加载完成，共 ${state.conversations.length} 条聊天。${warning}`);
+            const warning = result.warnings?.length ? ` ${result.warnings.join("; ")}` : "";
+            setExportNotice(result.warnings?.length ? "error" : "success", `List loaded: ${state.conversations.length} chats.${warning}`);
         } catch (error) {
             setExportNotice("error", error.message);
-            if (!state.conversations.length) elements["conversation-list"].innerHTML = emptyRow("没有加载到聊天。请确认空间、登录状态或稍后重试。");
+            if (!state.conversations.length) elements["conversation-list"].innerHTML = emptyRow("No chats loaded. Check the workspace and sign-in status, or try again later.");
         } finally {
             state.listLoading = false;
             setConversationControls(state.conversations.length > 0);
@@ -301,18 +301,18 @@
     function onListEvent(event, data) {
         if (event === "list-page") {
             state.conversations = dedupeSummaries([...state.conversations, ...(data.items || [])]);
-            elements["conversation-summary"].textContent = `已加载 ${data.loaded || state.conversations.length} 条 · ${phaseLabel(data.phase)}`;
+            elements["conversation-summary"].textContent = `Loaded ${data.loaded || state.conversations.length} · ${phaseLabel(data.phase)}`;
             if (state.conversations.length <= PAGE_SIZE) {
                 state.filtered = state.conversations.slice();
                 renderConversationList();
             }
         }
-        if (event === "list-progress") elements["conversation-summary"].textContent = `正在读取项目 · 已发现 ${data.loaded || 0} 个`;
-        if (event === "list-warning") setExportNotice("error", data.message || "部分聊天列表未加载");
+        if (event === "list-progress") elements["conversation-summary"].textContent = `Reading projects · ${data.loaded || 0} found`;
+        if (event === "list-warning") setExportNotice("error", data.message || "Some chat lists were not loaded");
     }
 
     function phaseLabel(phase) {
-        return ({ active: "普通聊天", archived: "归档聊天", project: "项目聊天", projects: "项目列表" })[phase] || "加载中";
+        return ({ active: "Regular chats", archived: "Archived chats", project: "Project chats", projects: "Project list" })[phase] || "Loading";
     }
 
     function dedupeSummaries(items) {
@@ -349,15 +349,15 @@
     function renderConversationList() {
         const visible = state.filtered.slice(0, state.visibleCount);
         if (!visible.length) {
-            elements["conversation-list"].innerHTML = emptyRow(state.conversations.length ? "当前筛选没有结果，请清空或修改筛选条件。" : "连接后加载聊天列表");
+            elements["conversation-list"].innerHTML = emptyRow(state.conversations.length ? "No results for the current filter. Clear or change it." : "Connect, then load the chat list");
         } else {
             elements["conversation-list"].replaceChildren(...visible.map(item => conversationRow(item)));
         }
         elements["load-more"].hidden = state.visibleCount >= state.filtered.length;
-        elements["load-more"].textContent = `显示更多（还有 ${Math.max(0, state.filtered.length - state.visibleCount)} 条）`;
+        elements["load-more"].textContent = `Show more (${Math.max(0, state.filtered.length - state.visibleCount)} left)`;
         elements["conversation-summary"].textContent = state.conversations.length
-            ? `共 ${state.conversations.length} 条 · 筛选 ${state.filtered.length} 条 · 已选 ${state.selected.size} 条`
-            : "尚未加载";
+            ? `${state.conversations.length} total · ${state.filtered.length} filtered · ${state.selected.size} selected`
+            : "Not loaded yet";
         elements["select-filtered"].disabled = state.filtered.length === 0;
         elements["clear-selection"].disabled = state.selected.size === 0;
     }
@@ -366,10 +366,10 @@
         const row = document.createElement("tr");
         const checked = state.selected.has(item.id);
         row.innerHTML = `
-            <td class="check-cell"><input type="checkbox" data-conversation-id="${escapeHtml(item.id)}" ${checked ? "checked" : ""} aria-label="选择 ${escapeHtml(item.title)}"></td>
+            <td class="check-cell"><input type="checkbox" data-conversation-id="${escapeHtml(item.id)}" ${checked ? "checked" : ""} aria-label="Select ${escapeHtml(item.title)}"></td>
             <td class="title-cell"><strong title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</strong><small>${escapeHtml(shortId(item.id))}</small></td>
             <td class="project-cell" title="${escapeHtml(item.projectTitle || "")}">${escapeHtml(item.projectTitle || "—")}</td>
-            <td><span class="badge ${item.archived ? "archived" : ""}">${item.archived ? "已归档" : "正常"}</span></td>
+            <td><span class="badge ${item.archived ? "archived" : ""}">${item.archived ? "Archived" : "Active"}</span></td>
             <td>${escapeHtml(core.formatTime(item.updateTime) || "—")}</td>
         `;
         return row;
@@ -385,7 +385,7 @@
     }
 
     function skeletonRows() {
-        return Array.from({ length: 7 }, () => '<tr><td colspan="5" class="empty-cell">正在加载…</td></tr>').join("");
+        return Array.from({ length: 7 }, () => '<tr><td colspan="5" class="empty-cell">Loading…</td></tr>').join("");
     }
 
     function emptyRow(message) {
@@ -425,44 +425,44 @@
         const ready = Boolean(state.context && state.selected.size && selectedFormats().length && !state.exportRunning);
         const canRepeat = ["success", "warning", "stopped"].includes(state.exportOutcome);
         const startLabel = state.exportRunning
-            ? state.exportButtonLabel || "正在准备导出…"
+            ? state.exportButtonLabel || "Preparing export…"
             : canRepeat
-                ? `再次导出（${state.selected.size}）`
+                ? `Export again (${state.selected.size})`
                 : state.exportOutcome === "error"
-                    ? `重试导出（${state.selected.size}）`
-                    : `导出选中项（${state.selected.size}）`;
+                    ? `Retry export (${state.selected.size})`
+                    : `Export selected (${state.selected.size})`;
         const startResult = state.exportOutcome === "error" ? "error" : state.exportOutcome === "warning" ? "warning" : canRepeat ? "success" : "";
         setButtonVisual(elements["start-export"], startLabel, state.exportRunning, startResult);
         elements["start-export"].disabled = !ready;
 
-        setButtonVisual(elements["stop-export"], state.exportStopRequested ? "正在停止…" : "停止", state.exportStopRequested, "");
+        setButtonVisual(elements["stop-export"], state.exportStopRequested ? "Stopping…" : "Stop", state.exportStopRequested, "");
         elements["stop-export"].disabled = !state.exportRunning || state.exportStopRequested;
 
-        setButtonVisual(elements["load-conversations"], state.listLoading ? "正在加载…" : state.conversations.length ? "重新加载" : "加载聊天", state.listLoading, "");
+        setButtonVisual(elements["load-conversations"], state.listLoading ? "Loading…" : state.conversations.length ? "Reload" : "Load chats", state.listLoading, "");
         elements["load-conversations"].disabled = !state.context || state.exportRunning || state.listLoading;
         elements["export-space"].disabled = !state.context || state.exportRunning;
     }
 
     async function startExport() {
         const formats = selectedFormats();
-        if (!formats.length) return showToast("请至少选择一种导出格式");
+        if (!formats.length) return showToast("Select at least one export format");
         const entries = state.conversations.filter(item => state.selected.has(item.id));
         if (!entries.length) return;
         state.exportRunning = true;
         state.exportJobId = crypto.randomUUID();
         state.exportOutcome = "running";
         state.exportStopRequested = false;
-        state.exportButtonLabel = "正在准备导出…";
-        setProgress("export-progress", 0, "正在准备导出", true);
-        setTaskState("export-task", "export-state-label", "running", "正在处理");
-        elements["export-task-title"].textContent = "正在准备导出";
-        elements["export-task-detail"].textContent = `共 ${entries.length} 条聊天`;
+        state.exportButtonLabel = "Preparing export…";
+        setProgress("export-progress", 0, "Preparing export", true);
+        setTaskState("export-task", "export-state-label", "running", "Working");
+        elements["export-task-title"].textContent = "Preparing export";
+        elements["export-task-detail"].textContent = `${entries.length} chats`;
         updateExportButtons();
-        showToast(`已开始导出 ${entries.length} 条聊天`);
+        showToast(`Started exporting ${entries.length} chats`);
 
         try {
-            elements["export-task-title"].textContent = "正在加载导出组件";
-            state.exportButtonLabel = "正在加载组件…";
+            elements["export-task-title"].textContent = "Loading export libraries";
+            state.exportButtonLabel = "Loading libraries…";
             updateExportButtons();
             await loadExportLibraries(formats);
             const result = await rpc("START_EXPORT", {
@@ -473,26 +473,26 @@
                 attachmentKinds: attachmentChoices(),
                 selection: state.selected.size === state.conversations.length ? "all" : "selected"
             }, onExportEvent, 60 * 60 * 1000);
-            elements["export-task-title"].textContent = "正在触发 ZIP 下载";
+            elements["export-task-title"].textContent = "Starting ZIP download";
             elements["export-task-detail"].textContent = result.filename;
-            if (!result.downloadStarted) throw new Error("导出数据已生成，但 ChatGPT 页面没有触发下载");
-            setProgress("export-progress", 100, result.stopped ? "导出已停止，已保存完成项" : "导出完成");
-            elements["export-task-title"].textContent = result.stopped ? "导出已停止" : "导出完成";
-            elements["export-task-detail"].textContent = `${result.filename} · 成功 ${result.exported} · 失败 ${result.failed}${attachmentSummary(result.attachments)}`;
+            if (!result.downloadStarted) throw new Error("Export data was created, but the ChatGPT page did not start the download");
+            setProgress("export-progress", 100, result.stopped ? "Export stopped; finished items saved" : "Export complete");
+            elements["export-task-title"].textContent = result.stopped ? "Export stopped" : "Export complete";
+            elements["export-task-detail"].textContent = `${result.filename} · exported ${result.exported} · failed ${result.failed}${attachmentSummary(result.attachments)}`;
             state.exportOutcome = result.stopped ? "stopped" : result.failed ? "warning" : "success";
-            setTaskState("export-task", "export-state-label", state.exportOutcome, result.stopped ? "已停止" : result.failed ? "完成，有失败项" : "已完成");
+            setTaskState("export-task", "export-state-label", state.exportOutcome, result.stopped ? "Stopped" : result.failed ? "Done, with failures" : "Done");
             setExportNotice(result.failed ? "error" : "success", result.stopped
-                ? "已生成包含当前完成项的 ZIP，并触发浏览器下载。"
-                : "ZIP 已由 ChatGPT 页面触发下载，请在浏览器下载记录中确认。");
-            showToast(result.stopped ? "导出已停止，完成项已保存" : "导出完成，ZIP 下载已触发");
+                ? "Created a ZIP with the items finished so far and started the browser download."
+                : "The ChatGPT page started the ZIP download. Check your browser's downloads.");
+            showToast(result.stopped ? "Export stopped; finished items saved" : "Export complete; ZIP download started");
         } catch (error) {
             state.exportOutcome = "error";
-            setProgress("export-progress", elements["export-progress"].value, "导出失败");
-            setTaskState("export-task", "export-state-label", "error", "导出失败");
-            elements["export-task-title"].textContent = "导出失败";
+            setProgress("export-progress", elements["export-progress"].value, "Export failed");
+            setTaskState("export-task", "export-state-label", "error", "Export failed");
+            elements["export-task-title"].textContent = "Export failed";
             elements["export-task-detail"].textContent = error.message;
             setExportNotice("error", error.message);
-            showToast("导出失败，请查看任务说明");
+            showToast("Export failed; see the task details");
         } finally {
             state.exportRunning = false;
             state.exportJobId = null;
@@ -503,7 +503,7 @@
     }
 
     async function loadExportLibraries(formats) {
-        if (!state.tabId) throw new Error("尚未连接 ChatGPT");
+        if (!state.tabId) throw new Error("Not connected to ChatGPT yet");
         const files = ["vendor/jszip.min.js"];
         if (formats.includes("word")) files.push("vendor/docx.iife.js");
         await chrome.scripting.executeScript({
@@ -515,28 +515,28 @@
 
     function attachmentSummary(attachments) {
         if (!attachments) return "";
-        return ` · 附件成功 ${attachments.downloaded} / 失败 ${attachments.failed}`;
+        return ` · attachments downloaded ${attachments.downloaded} / failed ${attachments.failed}`;
     }
 
     function onExportEvent(event, data) {
         if (event === "export-progress") {
             const percent = data.total ? Math.round((data.current || 0) / data.total * 92) : 0;
             const currentPercent = elements["export-progress"].hasAttribute("value") ? elements["export-progress"].value : 0;
-            setProgress("export-progress", Math.max(currentPercent, percent), `已处理 ${data.current || 0}/${data.total || 0}`);
-            elements["export-task-title"].textContent = data.phase === "attachment" ? "正在下载附件" : "正在导出聊天";
+            setProgress("export-progress", Math.max(currentPercent, percent), `Processed ${data.current || 0}/${data.total || 0}`);
+            elements["export-task-title"].textContent = data.phase === "attachment" ? "Downloading attachments" : "Exporting chats";
             elements["export-task-detail"].textContent = data.attachment
                 ? `${data.title} · ${data.attachment}`
                 : `${data.current || 0}/${data.total || 0}${data.title ? ` · ${data.title}` : ""}`;
             state.exportButtonLabel = data.phase === "attachment"
-                ? `正在下载附件 ${data.current || 0}/${data.total || 0}`
-                : `正在导出 ${data.current || 0}/${data.total || 0}`;
+                ? `Downloading attachments ${data.current || 0}/${data.total || 0}`
+                : `Exporting ${data.current || 0}/${data.total || 0}`;
             updateExportButtons();
         }
         if (event === "zip-progress") {
-            setProgress("export-progress", 92 + Math.round((data.percent || 0) * 0.08), `正在压缩，${data.percent || 0}%`);
-            elements["export-task-title"].textContent = "正在生成 ZIP";
-            elements["export-task-detail"].textContent = `压缩进度 ${data.percent || 0}%`;
-            state.exportButtonLabel = `正在打包 ${data.percent || 0}%`;
+            setProgress("export-progress", 92 + Math.round((data.percent || 0) * 0.08), `Compressing, ${data.percent || 0}%`);
+            elements["export-task-title"].textContent = "Creating ZIP";
+            elements["export-task-detail"].textContent = `Compression ${data.percent || 0}%`;
+            state.exportButtonLabel = `Packing ${data.percent || 0}%`;
             updateExportButtons();
         }
     }
@@ -545,8 +545,8 @@
         if (!state.exportJobId || state.exportStopRequested) return;
         state.exportStopRequested = true;
         updateExportButtons();
-        elements["export-task-detail"].textContent = "停止请求已收到；当前请求结束后会保存已完成项。";
-        showToast("停止请求已收到");
+        elements["export-task-detail"].textContent = "Stop requested; finished items will be saved after the current request ends.";
+        showToast("Stop requested");
         await rpc("STOP_JOB", { jobId: state.exportJobId }, null, 10000).catch(() => null);
     }
 
@@ -561,10 +561,10 @@
         state.logs = [];
         elements["import-file-picker"].classList.add("is-busy");
         elements["import-file-picker"].setAttribute("aria-busy", "true");
-        elements["import-file-label"].textContent = "正在预检…";
-        setTaskState("import-task", "import-state-label", "running", "正在预检");
-        setProgress("import-progress", 0, "正在预检文件", true);
-        logImport("正在预检文件…", true);
+        elements["import-file-label"].textContent = "Checking…";
+        setTaskState("import-task", "import-state-label", "running", "Checking");
+        setProgress("import-progress", 0, "Checking files", true);
+        logImport("Checking files…", true);
 
         for (const file of files) {
             const path = file.webkitRelativePath || file.name;
@@ -581,23 +581,23 @@
         const messages = state.importItems.reduce((sum, item) => sum + item.messages.length, 0);
         const characters = state.importItems.reduce((sum, item) => sum + item.characters, 0);
         elements["import-summary"].textContent = [
-            `有效聊天：${state.importItems.length}`,
-            `问答消息：${messages}`,
-            `正文字符：${characters}`,
-            `忽略文件：${state.invalidFiles.length}`,
-            characters > 1000000 ? "提示：内容较多，建议分批导入。" : ""
+            `Valid chats: ${state.importItems.length}`,
+            `Messages: ${messages}`,
+            `Text characters: ${characters}`,
+            `Ignored files: ${state.invalidFiles.length}`,
+            characters > 1000000 ? "Tip: this is a lot of content; consider importing in batches." : ""
         ].filter(Boolean).join("\n");
         const hasItems = state.importItems.length > 0;
         state.importOutcome = hasItems ? "ready" : "error";
-        setTaskState("import-task", "import-state-label", state.importOutcome, hasItems ? "可以试导" : "没有有效文件");
-        setProgress("import-progress", 0, hasItems ? "预检完成，可以试导" : "预检完成，没有有效文件");
-        elements["import-task-detail"].textContent = hasItems ? `预检完成 · ${state.importItems.length} 条聊天可以导入` : "预检完成 · 没有找到有效聊天";
+        setTaskState("import-task", "import-state-label", state.importOutcome, hasItems ? "Ready for test import" : "No valid files");
+        setProgress("import-progress", 0, hasItems ? "Check complete; ready for test import" : "Check complete; no valid files");
+        elements["import-task-detail"].textContent = hasItems ? `Check complete · ${state.importItems.length} chats can be imported` : "Check complete · no valid chats found";
         elements["import-file-picker"].classList.remove("is-busy");
         elements["import-file-picker"].setAttribute("aria-busy", "false");
-        elements["import-file-label"].textContent = hasItems ? "重新选择文件夹" : "选择其他文件夹";
-        logImport(hasItems ? "预检完成。请先试导第一条。" : "没有找到可导入的精简 JSON。", true);
+        elements["import-file-label"].textContent = hasItems ? "Choose folder again" : "Choose another folder";
+        logImport(hasItems ? "Check complete. Test-import the first chat first." : "No importable compact JSON found.", true);
         updateImportButtons();
-        showToast(hasItems ? `预检完成：找到 ${state.importItems.length} 条聊天` : "没有找到可导入的精简 JSON");
+        showToast(hasItems ? `Check complete: found ${state.importItems.length} chats` : "No importable compact JSON found");
     }
 
     function updateImportButtons() {
@@ -609,42 +609,42 @@
 
         const testBusy = state.importRunning && state.importMode === "test";
         const testLabel = testBusy
-            ? state.importButtonLabel || "正在试导…"
+            ? state.importButtonLabel || "Test importing…"
             : state.testPassed
-                ? "试导已通过"
+                ? "Test import passed"
                 : state.importOutcome === "error" && state.importResults.length
-                    ? "重新试导第一条"
-                    : "试导第一条";
+                    ? "Test-import first chat again"
+                    : "Test-import first chat";
         setButtonVisual(elements["test-import"], testLabel, testBusy, state.testPassed ? "success" : state.importOutcome === "error" && state.importResults.length ? "error" : "");
         elements["test-import"].disabled = !connected || !hasItems || state.importRunning || state.testPassed;
 
         const batchBusy = state.importRunning && state.importMode === "batch";
         const batchLabel = batchBusy
-            ? state.importButtonLabel || `正在导入（${state.importCurrent}/${state.importTotal}）`
+            ? state.importButtonLabel || `Importing (${state.importCurrent}/${state.importTotal})`
             : state.testPassed && remaining === 0
-                ? "批量导入已完成"
-                : `继续批量导入${state.testPassed ? `（${remaining}）` : ""}`;
+                ? "Batch import complete"
+                : `Continue batch import${state.testPassed ? ` (${remaining})` : ""}`;
         setButtonVisual(elements["batch-import"], batchLabel, batchBusy, state.testPassed && remaining === 0 ? "success" : "");
         elements["batch-import"].disabled = !connected || !state.testPassed || state.importRunning || state.importedPaths.size >= state.importItems.length;
 
-        setButtonVisual(elements["stop-import"], state.importStopRequested ? "正在停止…" : "停止任务", state.importStopRequested, "");
+        setButtonVisual(elements["stop-import"], state.importStopRequested ? "Stopping…" : "Stop task", state.importStopRequested, "");
         elements["stop-import"].disabled = !state.importRunning;
         if (state.importStopRequested) elements["stop-import"].disabled = true;
 
-        elements["download-import-report"].textContent = state.importResults.length ? `下载报告（${state.importResults.length}）` : "下载报告";
+        elements["download-import-report"].textContent = state.importResults.length ? `Download report (${state.importResults.length})` : "Download report";
         elements["download-import-report"].disabled = !state.importResults.length || state.importRunning;
         elements["batch-lock-note"].textContent = state.testPassed
-            ? remaining ? `试导已通过，还剩 ${remaining} 条。` : "全部聊天已经处理完成。"
-            : "等待试导通过。";
+            ? remaining ? `Test import passed; ${remaining} left.` : "All chats have been processed."
+            : "Waiting for the test import to pass.";
     }
 
     async function runTestImport() {
         if (!state.importItems.length) return;
         state.importMode = "test";
         state.importOutcome = "running";
-        state.importButtonLabel = "正在试导…";
-        setTaskState("import-task", "import-state-label", "running", "正在试导");
-        showToast("试导已开始，请等待 ChatGPT 完成两次回答");
+        state.importButtonLabel = "Test importing…";
+        setTaskState("import-task", "import-state-label", "running", "Test importing");
+        showToast("Test import started; wait for ChatGPT to finish two replies");
         const item = state.importItems[0];
         const success = await runImportItem(item, true, 1, 1);
         state.testPassed = success;
@@ -653,14 +653,14 @@
         if (success) {
             const warning = state.importResults.at(-1)?.status === "success_with_warning";
             state.importOutcome = warning ? "warning" : "success";
-            setTaskState("import-task", "import-state-label", state.importOutcome, warning ? "试导通过，有提醒" : "试导通过");
-            logImport("试导通过，已开放批量导入。");
-            showToast("试导通过，可以继续批量导入");
+            setTaskState("import-task", "import-state-label", state.importOutcome, warning ? "Test import passed, with warnings" : "Test import passed");
+            logImport("Test import passed; batch import is now available.");
+            showToast("Test import passed; you can continue with batch import");
         } else {
             state.importOutcome = "error";
-            setTaskState("import-task", "import-state-label", "error", "试导失败");
-            logImport("试导未通过，不会开放批量导入。");
-            showToast("试导失败，请查看导入进度");
+            setTaskState("import-task", "import-state-label", "error", "Test import failed");
+            logImport("Test import failed; batch import stays locked.");
+            showToast("Test import failed; see import progress");
         }
         updateImportButtons();
     }
@@ -676,10 +676,10 @@
         state.importStopRequested = false;
         state.importCurrent = 1;
         state.importTotal = remaining.length;
-        state.importButtonLabel = `正在导入（1/${remaining.length}）`;
-        setTaskState("import-task", "import-state-label", "running", "正在批量导入");
+        state.importButtonLabel = `Importing (1/${remaining.length})`;
+        setTaskState("import-task", "import-state-label", "running", "Batch importing");
         updateImportButtons();
-        showToast(`批量导入已开始，共 ${remaining.length} 条`);
+        showToast(`Batch import started: ${remaining.length} chats`);
 
         try {
             for (let index = 0; index < remaining.length; index++) {
@@ -693,16 +693,16 @@
             state.importMode = null;
             state.importStopRequested = false;
             state.importButtonLabel = "";
-            elements["import-task-detail"].textContent = state.importCancelled ? "任务已停止" : "批量导入已结束";
-            logImport(state.importCancelled ? "任务已停止，已完成结果仍然保留。" : "批量导入结束，可下载结果报告。");
+            elements["import-task-detail"].textContent = state.importCancelled ? "Task stopped" : "Batch import finished";
+            logImport(state.importCancelled ? "Task stopped; finished results are kept." : "Batch import finished; you can download the report.");
             const batchResults = state.importResults.slice(-remaining.length);
             const hasFailed = batchResults.some(item => item.status === "failed");
             const hasWarning = batchResults.some(item => item.status === "success_with_warning");
             state.importOutcome = state.importCancelled ? "stopped" : hasFailed || hasWarning ? "warning" : "success";
-            setTaskState("import-task", "import-state-label", state.importOutcome, state.importCancelled ? "已停止" : hasFailed ? "完成，有失败项" : hasWarning ? "完成，有提醒" : "全部完成");
-            setProgress("import-progress", elements["import-progress"].value, state.importCancelled ? "批量导入已停止" : "批量导入已结束");
+            setTaskState("import-task", "import-state-label", state.importOutcome, state.importCancelled ? "Stopped" : hasFailed ? "Done, with failures" : hasWarning ? "Done, with warnings" : "All done");
+            setProgress("import-progress", elements["import-progress"].value, state.importCancelled ? "Batch import stopped" : "Batch import finished");
             updateImportButtons();
-            showToast(state.importCancelled ? "导入已停止，完成项已保留" : hasFailed ? "批量导入结束，存在失败项" : "批量导入完成");
+            showToast(state.importCancelled ? "Import stopped; finished items kept" : hasFailed ? "Batch import finished with failures" : "Batch import complete");
         }
     }
 
@@ -712,16 +712,16 @@
         state.importJobId ||= crypto.randomUUID();
         state.importCurrent = current;
         state.importTotal = total;
-        state.importButtonLabel = test ? "正在试导（1/1）" : `正在导入（${current}/${total}）`;
+        state.importButtonLabel = test ? "Test importing (1/1)" : `Importing (${current}/${total})`;
         updateImportButtons();
         elements["import-task-detail"].textContent = `${current}/${total} · ${item.title}`;
-        setProgress("import-progress", total ? Math.round((current - 1) / total * 100) : 0, `正在处理 ${current}/${total}`);
+        setProgress("import-progress", total ? Math.round((current - 1) / total * 100) : 0, `Processing ${current}/${total}`);
         logImport(`[${current}/${total}] ${item.title}`);
 
         try {
             const workspaceId = elements["import-space"].value;
             await prepareImportTab(workspaceId);
-            if (state.importCancelled) throw new Error("任务已停止");
+            if (state.importCancelled) throw new Error("Task stopped");
             const result = await rpc("IMPORT_ONE", {
                 jobId: state.importJobId,
                 workspaceId: workspaceId || null,
@@ -743,12 +743,12 @@
                 warning: result.warning || null,
                 warningDetails: result.warningDetails || null
             });
-            setProgress("import-progress", Math.round(current / total * 100), `已完成 ${current}/${total}`);
+            setProgress("import-progress", Math.round(current / total * 100), `Finished ${current}/${total}`);
             if (hasWarning) {
-                logImport(result.reformatted === false ? "✓ 历史上下文已恢复" : "✓ 内容已恢复并重新整理完成");
-                logImport(`⚠ ${result.warning || "部分自动处理未完成"}；该聊天不会重复导入`);
+                logImport(result.reformatted === false ? "✓ Chat history restored" : "✓ Content restored and reformatted");
+                logImport(`⚠ ${result.warning || "Some automatic steps did not finish"}; this chat will not be imported again`);
             } else {
-                logImport("✓ 内容恢复、重新整理和标题恢复完成");
+                logImport("✓ Content restored, reformatted and title restored");
             }
             return true;
         } catch (error) {
@@ -766,11 +766,11 @@
     }
 
     async function prepareImportTab(workspaceId) {
-        if (!state.tabId) throw new Error("尚未连接 ChatGPT");
+        if (!state.tabId) throw new Error("Not connected to ChatGPT yet");
         const tabId = state.tabId;
         const currentWorkspaceId = state.context?.currentWorkspaceId || null;
         if ((workspaceId || null) !== currentWorkspaceId) {
-            throw new Error("请先在 ChatGPT 标签页中切换到所选目标空间，再点击“连接 ChatGPT”刷新连接状态");
+            throw new Error("In the ChatGPT tab, switch to the selected target workspace first, then click \"Connect ChatGPT\" to refresh the connection");
         }
         await chrome.tabs.update(tabId, { active: true, url: "https://chatgpt.com/" });
         await delay(1800);
@@ -789,13 +789,13 @@
                 port.onDisconnect.addListener(() => onPortDisconnect(port));
                 state.context = await rpc("GET_CONTEXT", {}, null, 15000);
                 renderSpacesPreservingImport(importWorkspaceId);
-                setConnection("connected", `已连接：${new URL(state.context.href).hostname}`);
+                setConnection("connected", `Connected: ${new URL(state.context.href).hostname}`);
                 return;
             } catch {
                 await delay(500);
             }
         }
-        throw new Error("新聊天页面加载超时，请检查登录或验证页面");
+        throw new Error("New chat page timed out loading; check sign-in or a verification page");
     }
 
     function renderSpacesPreservingImport(importWorkspaceId) {
@@ -809,17 +809,17 @@
     function onImportEvent(event, data) {
         if (event !== "import-progress") return;
         const labels = {
-            "waiting-composer": "等待输入框",
-            "waiting-conversation": "已发送，等待创建聊天",
-            "waiting-reply": "等待 ChatGPT 确认上下文",
-            "sending-reformat": "正在请求重新整理内容",
-            "waiting-reformat": "正在等待整理后的回答",
-            "renaming": "正在恢复原标题"
+            "waiting-composer": "Waiting for input box",
+            "waiting-conversation": "Sent; waiting for the chat to be created",
+            "waiting-reply": "Waiting for ChatGPT to confirm the context",
+            "sending-reformat": "Requesting reformatting",
+            "waiting-reformat": "Waiting for the reformatted reply",
+            "renaming": "Restoring original title"
         };
         const phase = labels[data.phase] || data.phase;
         elements["import-task-detail"].textContent = `${phase} · ${data.title || ""}`;
         state.importButtonLabel = state.importMode === "test"
-            ? `试导：${phase}`
+            ? `Test import: ${phase}`
             : `${state.importCurrent}/${state.importTotal} · ${phase}`;
         updateImportButtons();
     }
@@ -829,15 +829,15 @@
         state.importCancelled = true;
         state.importStopRequested = true;
         updateImportButtons();
-        elements["import-task-detail"].textContent = "停止请求已收到；当前请求结束后退出。";
-        showToast("停止请求已收到");
+        elements["import-task-detail"].textContent = "Stop requested; will stop after the current request ends.";
+        showToast("Stop requested");
         if (state.importJobId) await rpc("STOP_JOB", { jobId: state.importJobId }, null, 10000).catch(() => null);
-        logImport("正在停止，当前请求结束后退出。", false);
+        logImport("Stopping after the current request ends.", false);
     }
 
     function logImport(message, replace) {
         if (replace) state.logs = [];
-        state.logs.push(`${new Date().toLocaleTimeString("zh-CN", { hour12: false })}  ${message}`);
+        state.logs.push(`${new Date().toLocaleTimeString("en-GB", { hour12: false })}  ${message}`);
         state.logs = state.logs.slice(-80);
         elements["import-log"].textContent = state.logs.join("\n");
         elements["import-log"].scrollTop = elements["import-log"].scrollHeight;

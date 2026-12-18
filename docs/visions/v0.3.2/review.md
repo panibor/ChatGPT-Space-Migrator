@@ -1,48 +1,48 @@
-# v0.3.2 发布审查
+# v0.3.2 release review
 
-> 生成日期：2026-09-07  
-> 范围：导入目标空间选择、页面导航与重连  
-> 模式：基于 v0.3.1 发布目录的差异审查
+> Generated: 2026-09-07  
+> Scope: import target workspace selection, page navigation and reconnect  
+> Mode: diff review against the v0.3.1 release folder
 
-## 1. 结论
+## 1. Conclusion
 
-未发现阻断发布的问题。修改集中在工具页的目标空间状态管理，不改变导出格式、导入 JSON 契约、ChatGPT 请求接口或权限范围。
+No release-blocking issues found. The changes are confined to the tool page's target workspace state management; export formats, the import JSON contract, ChatGPT request APIs and permission scope are unchanged.
 
-## 2. 修复核对
+## 2. Fix check
 
-| 场景 | 结果 |
+| Scenario | Result |
 | --- | --- |
-| 首次连接团队空间 | 默认选中当前团队空间，不再错误选中个人空间 |
-| 试导刷新 ChatGPT 页面 | 在任务开始时固定目标，不受断开事件影响 |
-| 页面重连 | 恢复固定目标和已连接状态 |
-| 用户选择错误空间 | 仍在发送前阻止，避免聊天写入错误空间 |
-| 用户实际导出目录 | 27 条完整聊天预检成功，第一条试导通过 |
+| First connection to a team workspace | Defaults to the current team workspace instead of wrongly picking the personal one |
+| ChatGPT page refresh during test import | Target is pinned at task start and unaffected by the disconnect event |
+| Page reconnect | Restores the pinned target and the connected state |
+| User picks the wrong workspace | Still blocked before sending, so chats aren't written to the wrong workspace |
+| User's real export folder | 27 complete chats pass the check; first test import passes |
 
-## 3. 风险评分
+## 3. Risk score
 
-| 维度 | 分数 | 依据 |
+| Dimension | Score | Basis |
 | --- | --- | --- |
-| 影响面 | 1/2 | 修改工具页连接与导入状态 |
-| 复杂度 | 1/2 | 涉及页面导航引起的异步断开与重连 |
-| 边界风险 | 0/2 | RPC 输入和 ChatGPT 接口未改变 |
-| 数据一致性 | 0/2 | 仍在发送前校验目标空间 |
-| 验证 | 0/2 | 用户目录预检和完整试导链路均已覆盖 |
-| 高风险附加 | +0 | 未修改认证令牌、权限或数据删除逻辑 |
-| **总分** | **2/10** | **低风险** |
+| Blast radius | 1/2 | Changes tool page connection and import state |
+| Complexity | 1/2 | Async disconnect and reconnect caused by page navigation |
+| Boundary risk | 0/2 | RPC inputs and ChatGPT APIs unchanged |
+| Data consistency | 0/2 | Target workspace is still checked before sending |
+| Verification | 0/2 | User folder check and full test-import pipeline both covered |
+| High-risk extras | +0 | No changes to auth token, permissions or data deletion logic |
+| **Total** | **2/10** | **Low risk** |
 
-## 4. 验证证据
+## 4. Verification evidence
 
-- 用户目录预检：27 条有效聊天、172 条问答、280598 个正文字符。
-- 完整试导：创建聊天、识别“已恢复”、恢复标题、开放批量导入均成功。
-- 导航前后目标空间：保持同一团队空间。
-- 浏览器连接状态：重连后显示已连接。
-- 浏览器控制台：0 error、0 warning。
-- 自动测试、项目检查、JavaScript 语法检查和依赖审计：通过。
+- User folder check: 27 valid chats, 172 Q&A messages, 280,598 text characters.
+- Full test import: chat created, "Restored" detected, title restored and batch import unlocked, all successfully.
+- Target workspace before and after navigation: same team workspace throughout.
+- Browser connection status: shows connected after reconnecting.
+- Browser console: 0 errors, 0 warnings.
+- Automated tests, project check, JavaScript syntax check and dependency audit: pass.
 
-## 5. 剩余风险
+## 5. Remaining risk
 
-ChatGPT 网页 DOM 与内部接口没有公开稳定性承诺。如果输入框、发送按钮、回复节点或标题接口再次变化，导入仍需按实际页面更新。批量导入已经保留单条失败隔离和结果报告，不会因为一条失败丢失其他结果。
+The ChatGPT web DOM and internal APIs have no public stability promise. If the input box, send button, reply nodes or title API change again, import will need updating to match the real page. Batch import already keeps per-chat failure isolation and a result report, so one failure doesn't lose the other results.
 
-## 6. 发布建议
+## 6. Release recommendation
 
-可以发布 v0.3.2。v0.3.1 的导出修复仍有效，但导入目标空间存在本版本已解决的问题，不应继续作为推荐下载版本。
+v0.3.2 can be released. The export fixes in v0.3.1 still hold, but its import target workspace issue is solved in this version, so v0.3.1 should no longer be the recommended download.

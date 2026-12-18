@@ -1,30 +1,30 @@
-# v0.3：真实导出链路兼容修复
+# v0.3: Real export pipeline compatibility fixes
 
-## 状态
+## Status
 
-已完成，可发布。
+Done; ready to release.
 
-## 根因
+## Root causes
 
-- v0.2 只调用旧聊天详情接口；接口返回 404 时，每条聊天均导出失败。
-- v0.2 把 ChatGPT 页面创建的 Blob URL 交给扩展工具页下载，跨上下文访问不可靠。
-- Token 只依赖一个 Session 地址，未覆盖新版页面状态和无参数 Session 回退。
-- 项目接口失败会让已经成功读取的普通聊天列表整体报错。
+- v0.2 only called the old chat detail API; when it returned 404, every chat failed to export.
+- v0.2 handed a Blob URL created by the ChatGPT page to the extension's tool page for download, and cross-context access is unreliable.
+- The token depended on a single session URL, without covering the new page state or the parameter-less session fallback.
+- A failing project API made the whole list error out, even with regular chats already loaded.
 
-## 修复范围
+## Fix scope
 
-- 旧详情接口失败时自动改用新版分页详情接口，并合并、去重全部分页消息。
-- 兼容 `mapping` 和 `messages[]` 两类详情结构，继续过滤分析、工具和隐藏消息。
-- ZIP 在 ChatGPT 页面内生成并同源触发下载，不跨消息链传 Blob URL。
-- Token 依次从页面状态、带参数 Session、无参数 Session 中取得。
-- 项目或归档列表失败时保留已经加载的普通聊天并显示警告。
+- If the old detail API fails, switch to the new paged detail API automatically, then merge and de-duplicate all pages of messages.
+- Support both `mapping` and `messages[]` detail shapes, still filtering analysis, tool and hidden messages.
+- Build the ZIP inside the ChatGPT page and start a same-origin download, without passing the Blob URL across the message chain.
+- Get the token from page state, the session URL with parameters, and the session URL without parameters, in that order.
+- If the project or archive list fails, keep the regular chats already loaded and show a warning.
 
-## 验收
+## Acceptance
 
-- 强制旧详情接口 404 时仍能导出新版两页聊天。
-- 导出 JSON 包含完整四条问答，不包含内部分析消息。
-- 项目接口 503 时普通聊天仍可选择并导出。
-- 浏览器生成真实 ZIP 文件，且能解包和读取聊天 JSON。
-- 自动测试、静态检查、语法检查和依赖审计全部通过。
+- With the old detail API forced to 404, a two-page chat from the new API still exports.
+- The exported JSON contains all four Q&A messages and no internal analysis messages.
+- With the project API returning 503, regular chats can still be selected and exported.
+- The browser produces a real ZIP file that can be unpacked and its chat JSON read.
+- Automated tests, static checks, syntax checks and dependency audit all pass.
 
-完整审查与验证证据见 [review.md](review.md)。
+Full review and verification evidence: [review.md](review.md).

@@ -42,7 +42,8 @@
             /^(?:fast|deep|browse)\|[\s\S]*\blength\|(?:short|medium|long)\s*$/i.test(value) ||
             /^(?:search|open_url|click|find|screenshot)\([\s\S]*\)\s*$/i.test(value) ||
             /^(?:content_type:\s*(?:thoughts|reasoning_recap|analysis)\s*)?(?:source_analysis_msg_id:\s*[a-z0-9-]+\s*)+$/i.test(value) ||
-            /^(?:思考了\s*(?:几秒|[一二两三四五六七八九十\d.]+\s*(?:秒|s))|thought for\s+[\d.]+\s*seconds?)\s*[。.]*$/i.test(value)
+            // "Thought for N seconds" markers; Chinese-locale form kept as a fallback
+            /^(?:思考了\s*(?:几秒|[一二两三四五六七八九十\d.]+\s*(?:秒|s))|thought for\s+(?:[\d.]+|a few)\s*seconds?)\s*[。.]*$/i.test(value)
         );
     }
 
@@ -195,7 +196,7 @@
             version: 1,
             source: "chatgpt-space-migrator",
             sourceConversationId: conversation?.conversation_id || conversation?.id || summary?.id || null,
-            title: cleanText(conversation?.title || summary?.title || "未命名对话"),
+            title: cleanText(conversation?.title || summary?.title || "Untitled chat"),
             createTime: conversation?.create_time || summary?.createTime || null,
             updateTime: conversation?.update_time || summary?.updateTime || null,
             scope: summary?.workspaceId ? "workspace" : "personal",
@@ -231,16 +232,16 @@
 
     function parseImportConversation(data, fallbackTitle) {
         if (!data || data.format !== "chatgpt-team-conversation-v1" || !Array.isArray(data.messages)) {
-            throw new Error("不是本扩展生成的精简 JSON");
+            throw new Error("Not a compact JSON file created by this extension");
         }
 
         const messages = normalizeImportMessages(data.messages);
-        if (!messages.some(item => item.role === "user")) throw new Error("没有用户消息");
-        if (!messages.some(item => item.role === "assistant")) throw new Error("没有 ChatGPT 回答");
+        if (!messages.some(item => item.role === "user")) throw new Error("No user messages");
+        if (!messages.some(item => item.role === "assistant")) throw new Error("No ChatGPT replies");
 
         return {
             sourceConversationId: data.sourceConversationId || null,
-            title: (cleanText(data.title) || cleanText(fallbackTitle) || "未命名对话").slice(0, 200),
+            title: (cleanText(data.title) || cleanText(fallbackTitle) || "Untitled chat").slice(0, 200),
             messages,
             characters: messages.reduce((sum, item) => sum + item.content.length, 0)
         };
@@ -248,13 +249,13 @@
 
     function buildImportPrompt(conversation) {
         const transcript = conversation.messages.map(item => {
-            const name = item.role === "user" ? "用户" : "ChatGPT";
+            const name = item.role === "user" ? "User" : "ChatGPT";
             return `# ${name}\n${item.content}`;
         }).join("\n\n");
 
         return [
-            "下面是我们以前的一段完整对话记录。请把它作为本聊天已经发生过的历史上下文。",
-            "不要总结、改写、评价或重复记录；理解后只回复：已恢复",
+            "Below is the full transcript of an earlier conversation between us. Treat it as history that has already happened in this chat.",
+            "Do not summarize, rewrite, comment on or repeat it. Once you have read it, reply with exactly one word: Restored",
             "",
             transcript
         ].join("\n");
@@ -266,7 +267,7 @@
             .replace(/[. ]+$/g, "")
             .replace(/\s+/g, " ")
             .slice(0, 120);
-        return safe || fallback || "未命名对话";
+        return safe || fallback || "Untitled chat";
     }
 
     function looksLikeWorkspaceId(value) {
@@ -330,8 +331,8 @@
 
     function workspaceLabel(workspace, index) {
         const name = cleanText(workspace?.name);
-        const fallback = `未命名空间 ${Number(index || 0) + 1}`;
-        return `团队空间 · ${name && name !== workspace?.id ? name : fallback}`;
+        const fallback = `Untitled workspace ${Number(index || 0) + 1}`;
+        return `Team workspace · ${name && name !== workspace?.id ? name : fallback}`;
     }
 
     function timeMilliseconds(value) {
@@ -362,7 +363,7 @@
 
     function formatTime(value) {
         const milliseconds = timeMilliseconds(value);
-        return milliseconds === null ? "" : new Date(milliseconds).toLocaleString("zh-CN", { hour12: false });
+        return milliseconds === null ? "" : new Date(milliseconds).toLocaleString("en-GB", { hour12: false });
     }
 
     function allowedDownloadUrl(value, baseUrl) {
@@ -374,30 +375,30 @@
             host === "oaiusercontent.com" || host.endsWith(".oaiusercontent.com")
         );
 
-        if (!allowed) throw new Error(`已阻止非 OpenAI 附件地址：${host}`);
+        if (!allowed) throw new Error(`Blocked non-OpenAI attachment URL: ${host}`);
         return parsed.href;
     }
 
     function toMarkdown(conversation) {
         const lines = [`# ${conversation.title}`, ""];
         const metadata = [
-            conversation.projectTitle ? `项目：${conversation.projectTitle}` : "",
-            conversation.createTime ? `创建：${formatTime(conversation.createTime)}` : "",
-            conversation.updateTime ? `更新：${formatTime(conversation.updateTime)}` : ""
+            conversation.projectTitle ? `Project: ${conversation.projectTitle}` : "",
+            conversation.createTime ? `Created: ${formatTime(conversation.createTime)}` : "",
+            conversation.updateTime ? `Updated: ${formatTime(conversation.updateTime)}` : ""
         ].filter(Boolean);
 
         if (metadata.length) lines.push(metadata.join("  \n"), "", "---", "");
 
         for (const message of conversation.messages) {
-            lines.push(`## ${message.role === "user" ? "用户" : "ChatGPT"}`);
+            lines.push(`## ${message.role === "user" ? "User" : "ChatGPT"}`);
             if (message.createTime) lines.push("", formatTime(message.createTime));
             lines.push("", message.content, "");
         }
 
         if (conversation.attachments?.length) {
-            lines.push("## 附件", "");
+            lines.push("## Attachments", "");
             conversation.attachments.forEach(item => {
-                const label = item.name || "附件";
+                const label = item.name || "Attachment";
                 lines.push(item.path ? `- [${label}](${item.path})` : `- ${label}`);
             });
             lines.push("");
@@ -407,7 +408,7 @@
     }
 
     function filterConversations(items, filters) {
-        const query = cleanText(filters?.query).toLocaleLowerCase("zh-CN");
+        const query = cleanText(filters?.query).toLocaleLowerCase("en");
         const scope = filters?.scope || "all";
         const archived = filters?.archived || "all";
         const start = filters?.startDate ? new Date(filters.startDate + "T00:00:00").getTime() / 1000 : null;
@@ -415,7 +416,7 @@
         const timeField = filters?.timeField === "create" ? "createTime" : "updateTime";
 
         return (Array.isArray(items) ? items : []).filter(item => {
-            const haystack = [item.title, item.projectTitle, item.id].filter(Boolean).join(" ").toLocaleLowerCase("zh-CN");
+            const haystack = [item.title, item.projectTitle, item.id].filter(Boolean).join(" ").toLocaleLowerCase("en");
             const timestamp = Number(item[timeField] || 0);
             if (query && !haystack.includes(query)) return false;
             if (scope === "project" && !item.projectId) return false;
